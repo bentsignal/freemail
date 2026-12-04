@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Platform, Pressable, Text, View } from "react-native";
 import * as Clipboard from "expo-clipboard";
 import * as Haptics from "expo-haptics";
 
@@ -9,6 +9,8 @@ import { extractEmailLinks, formatEmailSource } from "@freemail/features/mail";
 import { Check, Copy } from "~/components/icons";
 import { useColor } from "~/hooks/use-color";
 import { openEmailLink } from "../lib/open-email-link";
+
+const MONOSPACE = { fontFamily: Platform.OS === "ios" ? "Menlo" : "monospace" };
 
 export function MessageSource({
   html,
@@ -27,8 +29,9 @@ export function MessageSource({
         <SectionLabel>{sourceLabel}</SectionLabel>
         <View className="bg-muted rounded-xl p-3">
           <Text
-            className="text-foreground font-mono text-[12px] leading-[17px]"
+            className="text-foreground text-[12px] leading-[17px]"
             selectable
+            style={MONOSPACE}
           >
             {source}
           </Text>
@@ -88,7 +91,10 @@ function SourceLink({
         <Text className="text-foreground text-[15px] leading-5 font-semibold">
           {link.text || "Untitled link"}
         </Text>
-        <Text className="text-muted-foreground font-mono text-[12px] leading-[17px]">
+        <Text
+          className="text-muted-foreground text-[12px] leading-[17px]"
+          style={MONOSPACE}
+        >
           {link.href}
         </Text>
       </Pressable>
