@@ -81,6 +81,20 @@ const NEWSLETTER_HTML = [
   "</td></tr></table>",
 ].join("");
 
+const PASSWORD_RESET_CODE =
+  "3f9a1c7e5b2d4086a1e9c3b7f5d2a8e4-8a3b5e7d9c2c4f6a8e1b6d8d0c1e5f7a1b3b4d0e9c2f4f9a2b4e6d7e1c3f5a8a3b5e7d9c2c4f6a8e1b6d8d0c1e5f7a1b3b4d0e9c2f4f9a2b4e6d7e1c3f5a8a3b5e7d9c2c4f6a8e1b6d8d0c1e5f7a1b3b4d0e9c2f4f9a2b4e6d7e1c3f5a8a3b5e7d9c2c4f6a8e1b6d8d0c1e5f7a1b3b4d0e9c2f4f";
+
+const PASSWORD_RESET_HTML = [
+  '<table width="100%" cellpadding="0" cellspacing="0" style="font-family:Helvetica,Arial,sans-serif;color:#1f2933;background:#f4f4f4">',
+  '<tr><td style="padding:32px 24px;background:#ffffff">',
+  '<h1 style="margin:0 0 24px;font-size:24px">A password reset was requested for your Skyline account</h1>',
+  '<table cellpadding="0" cellspacing="0"><tr><td bgcolor="#f6821f" style="border-radius:4px;padding:12px 22px"><a href="https://example.com/reset-password?token=demo" target="_blank" style="color:#ffffff;font-weight:bold;text-decoration:none">Reset password</a></td></tr></table>',
+  "<p>Click the button above to reset your password, or enter this code on the password reset page:</p>",
+  `<p style="padding:16px;background:#f4f4f4;font-family:Courier,monospace;font-weight:bold;text-align:center;word-break:break-all">${PASSWORD_RESET_CODE}</p>`,
+  '<p>This code expires in 2 hours. If it has expired, you can <a href="https://example.com/forgot-password" target="_blank">request a new one</a>.</p>',
+  "</td></tr></table>",
+].join("");
+
 const SEEDS = [
   {
     account: "microsoft",
@@ -148,6 +162,22 @@ const SEEDS = [
     cleanView: {
       markdown:
         "Five fall hikes picked for this weekend, from a flat lakeside loop to a full-day summit.\n\n- **Ridge Loop**, 4.2 miles, good for families\n- **Summit Trail**, 9.8 miles, start early\n\n[See all five trails](https://example.com/trails)",
+    },
+  },
+  {
+    account: "gmail",
+    from: ["Skyline", "noreply@skyline.example"],
+    subject: "Reset your Skyline password",
+    snippet: "A password reset was requested for your Skyline account.",
+    category: "transactional",
+    hoursAgo: 0.15,
+    unread: true,
+    body: `A password reset was requested for your Skyline account.\n\nEnter this code on the password reset page:\n\n${PASSWORD_RESET_CODE}\n\nThis code expires in 2 hours.`,
+    html: PASSWORD_RESET_HTML,
+    cleanView: {
+      markdown:
+        "A password reset was requested for your Skyline account. The code expires in 2 hours. If you didn't ask for it, ignore this email.",
+      code: { label: "Password reset code", value: PASSWORD_RESET_CODE },
     },
   },
   {

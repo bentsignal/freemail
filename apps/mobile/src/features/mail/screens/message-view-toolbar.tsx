@@ -11,6 +11,7 @@ import { isPreparingCleanView } from "./clean-view-status";
 const MESSAGE_VIEW_MODES = [
   { label: "Clean", value: "clean" },
   { label: "Original", value: "original" },
+  { label: "Source", value: "source" },
 ] as const satisfies readonly { label: string; value: MessageViewMode }[];
 
 export function MessageViewToolbar({

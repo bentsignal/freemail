@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useMutation } from "convex/react";
-import { Code2, LoaderCircle, RefreshCw, Sparkles } from "lucide-react";
+import { Braces, Code2, LoaderCircle, RefreshCw, Sparkles } from "lucide-react";
 
 import { api } from "@freemail/convex/api";
 import {
@@ -185,6 +185,12 @@ function ReaderViewSwitch({
         label="Original"
         onClick={() => onChange("original")}
         selected={value === "original"}
+      />
+      <ReaderViewButton
+        icon={Braces}
+        label="Source"
+        onClick={() => onChange("source")}
+        selected={value === "source"}
       />
     </div>
   );

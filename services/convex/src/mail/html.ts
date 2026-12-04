@@ -32,6 +32,7 @@ export function sanitizeEmailHtml(html: string | undefined) {
         "*": [
           "align",
           "aria-label",
+          "bgcolor",
           "class",
           "dir",
           "height",
@@ -42,6 +43,7 @@ export function sanitizeEmailHtml(html: string | undefined) {
           "width",
         ],
         a: ["href", "name", "rel", "target"],
+        font: ["color", "face", "size"],
         img: ["alt", "border", "height", "src", "title", "width"],
         table: ["border", "cellpadding", "cellspacing", "height", "width"],
         td: ["colspan", "height", "rowspan", "valign", "width"],
@@ -54,6 +56,14 @@ export function sanitizeEmailHtml(html: string | undefined) {
         .concat(["center", "font", "img"]),
       disallowedTagsMode: "discard",
       enforceHtmlBoundary: true,
+      nonTextTags: [
+        "noscript",
+        "option",
+        "script",
+        "style",
+        "textarea",
+        "title",
+      ],
       transformTags: {
         a: sanitizeHtml.simpleTransform("a", {
           rel: "noreferrer noopener",

@@ -225,7 +225,7 @@ function splitParagraphs(lines: string[]) {
   return paragraphs;
 }
 
-function decodeVisibleEntities(value: string) {
+export function decodeVisibleEntities(value: string) {
   return value.replace(
     /&(?:#(\d+)|#x([\da-f]+)|([a-z]+));/giu,
     (entity, decimal: string, hexadecimal: string, named: string) => {
