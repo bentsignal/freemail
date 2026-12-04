@@ -39,6 +39,8 @@ export function CleanViewCodeCard({
         </Text>
         <Text
           className="text-foreground font-mono text-[28px] leading-[34px] font-semibold tracking-[3px]"
+          ellipsizeMode="tail"
+          numberOfLines={1}
           selectable
         >
           {code.value}

@@ -9,8 +9,9 @@ import {
 import type { ThreadMessageDetail } from "../types";
 import { formatFullDate, getInitials } from "../format";
 import { ReaderAttachments } from "./reader-attachments";
+import { ReaderMessageSource } from "./reader-message-source";
 
-export type ReaderViewMode = "clean" | "original";
+export type ReaderViewMode = "clean" | "original" | "source";
 
 export function ReaderMessage({
   message,
@@ -66,6 +67,11 @@ function ReaderMessageContent({
   viewMode: ReaderViewMode;
 }) {
   const html = message.content?.sanitizedHtml;
+  if (viewMode === "source") {
+    return (
+      <ReaderMessageSource html={html} plainText={message.content?.plainText} />
+    );
+  }
   if (viewMode === "original" && html) {
     return (
       <OriginalHtml html={html} title={`Original email from ${senderName}`} />
