@@ -9,14 +9,17 @@ import type { NormalizedMessage } from "../types";
 import { sanitizeEmailHtml } from "../../mail/html";
 import { toWellFormed, truncateText } from "../../mail/text";
 import { createThreadId } from "../icloud/identifiers";
+import {
+  collapseWhitespace,
+  finiteTime,
+  MAX_ADDRESSES,
+  MAX_HEADER_VALUE_LENGTH,
+  MAX_SUBJECT_LENGTH,
+  MAX_TEXT_LENGTH,
+  optionalText,
+  toHeaders,
+} from "../mimeText";
 import { hostedAttachmentId } from "./addresses";
-
-const MAX_TEXT_LENGTH = 100_000;
-const MAX_SUBJECT_LENGTH = 2_000;
-const MAX_ADDRESSES = 500;
-const MAX_HEADERS = 500;
-const MAX_HEADER_VALUE_LENGTH = 4_000;
-const MAX_HEADERS_LENGTH = 64_000;
 
 export async function parseRawMessage(raw: Uint8Array) {
   return await simpleParser(Buffer.from(raw));
@@ -112,34 +115,4 @@ function toAddresses(value: AddressObject | AddressObject[] | undefined) {
 function optionalAddresses(value: AddressObject | AddressObject[] | undefined) {
   const addresses = toAddresses(value);
   return addresses.length > 0 ? addresses : undefined;
-}
-
-// mailparser leaves headerLines unset when the header block is over 1 MB.
-function toHeaders(lines: ParsedMail["headerLines"] | undefined) {
-  const headers = new Array<{ name: string; value: string }>();
-  let length = 0;
-  for (const line of (lines ?? []).slice(0, MAX_HEADERS)) {
-    const name = truncateText(toWellFormed(line.key), 200);
-    const value = truncateText(
-      toWellFormed(line.line.slice(line.line.indexOf(":") + 1).trim()),
-      MAX_HEADER_VALUE_LENGTH,
-    );
-    if (length + name.length + value.length > MAX_HEADERS_LENGTH) continue;
-    length += name.length + value.length;
-    headers.push({ name, value });
-  }
-  return headers;
-}
-
-function optionalText(value: string | undefined, maxLength: number) {
-  return value ? truncateText(toWellFormed(value), maxLength) : undefined;
-}
-
-function finiteTime(date: Date | undefined) {
-  const time = date?.getTime();
-  return time !== undefined && Number.isFinite(time) ? time : undefined;
-}
-
-function collapseWhitespace(value: string) {
-  return value.replace(/\s+/gu, " ").trim();
 }

@@ -185,17 +185,28 @@ async function synchronizeMailbox(
         uidValidity,
         message,
       );
-      await args.ctx.runMutation(internal.sync.internal.upsertProviderMessage, {
-        ownerId: args.ownerId,
-        accountId: args.accountId,
-        message: normalized,
-        notifyNewMail: shouldNotifyForProviderMessage({
-          fullSync: args.reason !== "incremental",
-          now: Date.now(),
-          reason: args.reason,
-          receivedAt: normalized.receivedAt,
-        }),
-      });
+      try {
+        await args.ctx.runMutation(
+          internal.sync.internal.upsertProviderMessage,
+          {
+            ownerId: args.ownerId,
+            accountId: args.accountId,
+            message: normalized,
+            notifyNewMail: shouldNotifyForProviderMessage({
+              fullSync: args.reason !== "incremental",
+              now: Date.now(),
+              reason: args.reason,
+              receivedAt: normalized.receivedAt,
+            }),
+          },
+        );
+      } catch (error) {
+        // One message Convex refuses must not fail the run and hold back
+        // every message after it; the log names it without its content.
+        console.error(
+          `Skipped iCloud message ${normalized.remoteMessageId}: ${safeErrorMessage(error)}`,
+        );
+      }
     }
   }
   return withTrackedReadState(

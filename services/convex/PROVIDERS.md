@@ -198,9 +198,13 @@ requested.
   A manual sync therefore also re-imports a tracked message missing locally.
 - A UIDVALIDITY change retires identifiers from the previous generation and
   imports the current one.
-- Source reads are capped at 5 MB per message and normalized plain text at
-  100 KB. Attachment bytes are fetched on demand and cached in private Convex
-  storage.
+- Source reads are capped at 5 MB per message. Normalization applies the same
+  string rules and caps as hosted mail (below, `src/providers/mimeText.ts`):
+  lone surrogates become U+FFFD and truncation never splits a pair. A message
+  Convex still refuses is skipped and logged by its remote ID ("Skipped
+  iCloud message …"), and the run goes on. A manual sync retries it while it
+  is among the tracked UIDs. Attachment bytes are fetched on demand and
+  cached in private Convex storage.
 - SMTP sends use a deterministic RFC 5322 Message-ID. Before every retry, Freemail
   Mail searches the Sent mailbox for that ID, preventing a lost acknowledgement
   from blindly sending a duplicate.
