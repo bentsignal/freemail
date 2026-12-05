@@ -16,9 +16,10 @@ import {
 } from "../lib/original-html-document";
 import { MessageAttachments } from "./message-attachments";
 import { MessageHeader } from "./message-header";
+import { MessageSource } from "./message-source";
 import { SwitchedContent } from "./switched-content";
 
-export type MessageViewMode = "clean" | "original";
+export type MessageViewMode = "clean" | "original" | "source";
 
 export function ThreadMessageBody({
   message,
@@ -55,6 +56,9 @@ function MessageContent({
   viewMode: MessageViewMode;
 }) {
   const originalHtml = getUsableOriginalHtml(message.originalHtml);
+  if (viewMode === "source") {
+    return <MessageSource html={originalHtml} text={message.body} />;
+  }
   if (!originalHtml) {
     return <ReadableBody message={message} viewMode={viewMode} />;
   }

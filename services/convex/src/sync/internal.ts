@@ -6,19 +6,18 @@ import type { Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
 import type { NormalizedMessage } from "../providers/types";
 import { internal } from "../_generated/api";
-import {
-  internalAction,
-  internalMutation,
-  internalQuery,
-} from "../_generated/server";
+import { internalAction, internalQuery } from "../_generated/server";
 import { CLASSIFICATION_PROMPT_VERSION } from "../classification/constants";
 import { queueClassificationForMessage } from "../classification/queue";
 import { shouldRequestAutomaticCleanView } from "../cleanView/policy";
+import { queueCleanViewForMessage } from "../cleanView/queue";
 import { reconcileEmbeddingSelection } from "../embedding/internal";
+import { internalMutation } from "../functions";
 import { isProviderMessageArchived } from "../mail/archive";
+import { holdDelivery, shouldHoldDelivery } from "../mail/deliveryHold";
 import { getActiveAccount } from "../mail/helpers";
 import { createMessageSearchText } from "../mail/search";
-import { getThreadInboxState } from "../mail/threadState";
+import { recalculateThread, uniqueAddresses } from "../mail/threadState";
 import {
   vEncryptedEnvelope,
   vMailboxAddress,
@@ -31,7 +30,6 @@ import {
   findMatchingSuppression,
   suppressMessageAsSpam,
 } from "../mailingLists/suppression";
-import { queueNewMailNotification } from "../notifications/internal";
 import { shouldNotifyForProviderMessage } from "../notifications/policy";
 import { toSentAttachments } from "../outbox/sent";
 import { providerEnv } from "../providers/env";
@@ -89,12 +87,6 @@ interface RemoteMessageIdPage {
   continueCursor: string;
   isDone: boolean;
   page: string[];
-}
-
-interface ProviderMessageStatePage {
-  continueCursor: string;
-  isDone: boolean;
-  page: { remoteMessageId: string; isRead: boolean }[];
 }
 
 const PROVIDER_MESSAGE_PAGE_SIZE = 10;
@@ -883,53 +875,33 @@ export const listProviderRemoteMessageIdsPage = internalQuery({
   },
 });
 
-export const listProviderMessageStates = internalAction({
-  args: { ownerId: v.string(), accountId: v.id("mailAccounts") },
-  handler: async (ctx, args) => {
-    const states: { remoteMessageId: string; isRead: boolean }[] = [];
-    let cursor: string | null = null;
-    let isDone = false;
-    while (!isDone) {
-      const page = (await ctx.runQuery(
-        internal.sync.internal.listProviderMessageStatesPage,
-        {
-          ...args,
-          paginationOpts: {
-            cursor,
-            numItems: PROVIDER_MESSAGE_PAGE_SIZE,
-          },
-        },
-      )) as ProviderMessageStatePage;
-      states.push(...page.page);
-      cursor = page.continueCursor;
-      isDone = page.isDone;
-    }
-    return states;
-  },
-});
-
-export const listProviderMessageStatesPage = internalQuery({
+export const getProviderMessageReadStates = internalQuery({
   args: {
     ownerId: v.string(),
     accountId: v.id("mailAccounts"),
-    paginationOpts: paginationOptsValidator,
+    remoteMessageIds: v.array(v.string()),
   },
   handler: async (ctx, args) => {
     const account = await getActiveAccount(ctx, args.accountId);
-    if (!account || account.ownerId !== args.ownerId) {
-      return { continueCursor: "", isDone: true, page: [] };
-    }
-    const result = await ctx.db
-      .query("messages")
-      .withIndex("by_account_remote", (q) => q.eq("accountId", args.accountId))
-      .paginate(args.paginationOpts);
-    return {
-      ...result,
-      page: result.page.map((message) => ({
-        remoteMessageId: message.remoteMessageId,
-        isRead: message.isRead,
-      })),
-    };
+    if (!account || account.ownerId !== args.ownerId) return [];
+    const messages = await Promise.all(
+      args.remoteMessageIds.map(
+        async (remoteMessageId) =>
+          await ctx.db
+            .query("messages")
+            .withIndex("by_account_remote", (q) =>
+              q
+                .eq("accountId", args.accountId)
+                .eq("remoteMessageId", remoteMessageId),
+            )
+            .unique(),
+      ),
+    );
+    return messages.flatMap((message) =>
+      message
+        ? [{ remoteMessageId: message.remoteMessageId, isRead: message.isRead }]
+        : [],
+    );
   },
 });
 
@@ -1286,6 +1258,17 @@ export async function writeProviderMessage(
     inInbox && storedMessage
       ? await findMatchingSuppression(ctx, storedMessage)
       : null;
+  if (
+    shouldHoldDelivery({
+      notifyNewMail: args.notifyNewMail,
+      messageExists: existing !== null,
+      direction: message.direction,
+      inInbox,
+      suppressed: suppression !== null,
+    })
+  ) {
+    await holdDelivery(ctx, messageId, now);
+  }
   if (suppression && storedMessage) {
     await suppressMessageAsSpam(ctx, storedMessage, suppression._id, now);
   } else if (inInbox) {
@@ -1294,31 +1277,23 @@ export async function writeProviderMessage(
       messageId,
       promptVersion: CLASSIFICATION_PROMPT_VERSION,
       replaceManual: false,
-      generateCleanView:
-        args.automaticCleanView !== false &&
-        shouldRequestAutomaticCleanView({
-          messageExists: existing !== null,
-          direction: message.direction,
-          inInbox,
-        })
-          ? true
-          : undefined,
     });
+    if (
+      args.automaticCleanView !== false &&
+      shouldRequestAutomaticCleanView({
+        messageExists: existing !== null,
+        direction: message.direction,
+        inInbox,
+      })
+    ) {
+      await queueCleanViewForMessage(ctx, {
+        ownerId: args.ownerId,
+        messageId,
+      });
+    }
   }
   await reconcileEmbeddingSelection(ctx, messageId);
   await recalculateThread(ctx, thread._id);
-  if (
-    args.notifyNewMail &&
-    !existing &&
-    message.direction === "incoming" &&
-    inInbox &&
-    !suppression
-  ) {
-    await queueNewMailNotification(ctx, {
-      ownerId: args.ownerId,
-      messageId,
-    });
-  }
 }
 
 export const updateProviderMessageReadState = internalMutation({
@@ -1785,52 +1760,6 @@ async function reconcileAttachments(
       });
     }
   }
-}
-
-async function recalculateThread(ctx: MutationCtx, threadId: Id<"threads">) {
-  const thread = await ctx.db.get(threadId);
-  if (!thread) return;
-  const messages = await ctx.db
-    .query("messages")
-    .withIndex("by_thread_received", (q) => q.eq("threadId", threadId))
-    .collect();
-  if (messages.length === 0) {
-    await ctx.db.delete(threadId);
-    return;
-  }
-  const latest = messages.reduce((current, message) =>
-    message.receivedAt > current.receivedAt ? message : current,
-  );
-  const inboxState = getThreadInboxState(messages);
-  await ctx.db.patch(threadId, {
-    subject: latest.subject,
-    snippet: latest.snippet,
-    participants: uniqueAddresses(
-      messages.flatMap((message) => [
-        message.from,
-        ...message.to,
-        ...message.cc,
-      ]),
-    ),
-    latestMessageAt:
-      inboxState.latestInboxMessage?.receivedAt ?? latest.receivedAt,
-    latestInboxMessageAt: inboxState.latestInboxMessageAt,
-    latestInboxMessageId: inboxState.latestInboxMessageId,
-    messageCount: messages.length,
-    unreadCount: messages.filter((message) => !message.isRead).length,
-    inInbox: inboxState.inInbox,
-    isPinned: inboxState.isPinned,
-    hasAttachments: messages.some((message) => message.hasAttachments),
-    updatedAt: Date.now(),
-  });
-}
-
-function uniqueAddresses(addresses: { address: string; name?: string }[]) {
-  return [
-    ...new Map(
-      addresses.map((address) => [address.address.toLowerCase(), address]),
-    ).values(),
-  ];
 }
 
 function safeErrorMessage(error: unknown) {

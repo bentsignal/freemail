@@ -19,19 +19,27 @@ import {
 import { gatewayModelId, postAiGateway } from "./gateway";
 import {
   classificationRequest as buildClassificationRequest,
-  cleanViewRequest as buildCleanViewRequest,
   parseClassification,
+} from "./jev";
+import {
+  cleanViewRequest as buildCleanViewRequest,
   parseCleanView,
 } from "./payloads";
 
-export { parseClassification, parseCleanView } from "./payloads";
+export { parseClassification } from "./jev";
+export { parseCleanView } from "./payloads";
 export { AiDailyLimitError } from "./gateway";
 
-const CLASSIFICATION_MAX_OUTPUT_TOKENS = 1_000;
+/** Jev answers with a few choices and scores; output tokens are free. */
+const CLASSIFICATION_MAX_OUTPUT_TOKENS = 200;
 const CLEAN_VIEW_MAX_OUTPUT_TOKENS = 2_000;
 
+/** Classification needs Jev's decisions API, so only TypeSafe models apply. */
 export function configuredClassificationModel() {
-  return classificationModelOverride() ?? DEFAULT_CLASSIFICATION_MODEL;
+  const override = classificationModelOverride();
+  return override?.startsWith("typesafe/")
+    ? override
+    : DEFAULT_CLASSIFICATION_MODEL;
 }
 
 export function configuredCleanViewModel() {
@@ -53,7 +61,7 @@ export async function classifyWithModel(args: {
   const data = await postAiGateway({
     ctx: args.ctx,
     ownerId: args.ownerId,
-    path: "/v1/responses",
+    path: "/alpha/decisions",
     body: request,
     requestKey: args.jobKey,
     kind: "classification",
@@ -64,7 +72,7 @@ export async function classifyWithModel(args: {
       maxOutputTokens: CLASSIFICATION_MAX_OUTPUT_TOKENS,
     }),
   });
-  return parseClassification(extractOutputText(data));
+  return parseClassification(data);
 }
 
 export async function generateCleanView(args: {
@@ -124,8 +132,7 @@ export function classificationRequest(
   return buildClassificationRequest({
     mail,
     signals,
-    model: gatewayModelId(configuredClassificationModel()),
-    maxOutputTokens: CLASSIFICATION_MAX_OUTPUT_TOKENS,
+    model: configuredClassificationModel(),
   });
 }
 

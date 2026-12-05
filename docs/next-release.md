@@ -57,7 +57,7 @@ from the CLI."` (run `auth login` first if `auth status` says false). Then
 - Verify: the command prints `"status": "sent"`, the message arrives in the
   Gmail inbox, and it shows in Freemail's Sent for shawn@rodgers.dev.
 
-## Gmail push and one-minute sync (#PR)
+## Gmail push and one-minute sync (#66)
 
 The deploy alone moves Gmail and Microsoft to a one-minute poll. Gmail push
 (new mail in seconds) also needs a Pub/Sub topic that only Shawn can create
@@ -83,3 +83,22 @@ GMAIL_PUBSUB_TOPIC projects/PROJECT/topics/freemail-gmail`
   the Gmail address and `pnpm exec convex logs --prod` shows an
   `executeGmailSync` within a few seconds, before the next minute's cron
   tick. `mail list` in the CLI shows it without `mail sync`.
+
+## Jev screening and the delivery hold (#71)
+
+- When: after the Convex deploy
+- Commands:
+  - `cd services/convex && pnpm exec convex env list --prod | grep
+AI_CLASSIFICATION_MODEL`. If it names an OpenAI model, remove it
+    (`pnpm exec convex env remove --prod AI_CLASSIFICATION_MODEL`); it's
+    ignored now, and Jev (`typesafe/jev-1.14`) is the default.
+  - Same for `AI_CLEAN_VIEW_MODEL`: if it's set (for example to
+    `gpt-5.6-luna`), remove it so the new default, `gpt-6-luna`, applies.
+  - Send yourself an ordinary email from another account, then one that
+    looks like phishing (for example, subject "Your mailbox is full", body
+    "Sign in at http://mail-quota-upgrade.top to keep receiving mail").
+- Verify: the ordinary email appears in the inbox and notifies within a
+  few seconds, already in its clean view. The phishing one never appears in
+  the inbox or notifies, and shows in Spam. `pnpm exec convex data --prod
+messageClassifications --limit 5` shows `model: typesafe/jev-1.14` and a
+  `threat` on the new rows.

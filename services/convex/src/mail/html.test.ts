@@ -31,4 +31,21 @@ describe("email HTML", () => {
       ),
     ).toContain('<img src="https://images.example.com/barcode.jpg" />');
   });
+
+  it("drops the document title instead of showing it as body text", () => {
+    const html = sanitizeEmailHtml(
+      "<html><head><title>Reset your password</title></head><body><p>Hi</p></body></html>",
+    );
+
+    expect(html).toBe("<p>Hi</p>");
+  });
+
+  it("keeps table background colors so buttons stay visible", () => {
+    const html = sanitizeEmailHtml(
+      '<table><tr><td bgcolor="#f38020"><a href="https://example.com/reset" style="color:#ffffff">Reset password</a></td></tr></table><font color="#666666">Footer</font>',
+    );
+
+    expect(html).toContain('<td bgcolor="#f38020">');
+    expect(html).toContain('<font color="#666666">');
+  });
 });

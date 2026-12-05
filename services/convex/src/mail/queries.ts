@@ -179,6 +179,7 @@ export const getMessagesByIds = authedQuery({
         .filter(
           (message): message is Doc<"messages"> =>
             message?.ownerId === ctx.ownerId &&
+            message.deliveryHold === undefined &&
             (message.inInbox || !inboxOnly) &&
             matchesUnreadScope(args.unreadOnly, message),
         )
@@ -218,9 +219,9 @@ export const getThread = authedQuery({
       ...thread,
       account,
       messages: await Promise.all(
-        messages.map(async (message) => {
-          return await toMessageDetail(ctx, message);
-        }),
+        messages
+          .filter((message) => message.deliveryHold === undefined)
+          .map(async (message) => await toMessageDetail(ctx, message)),
       ),
     };
   },

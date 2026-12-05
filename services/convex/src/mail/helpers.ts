@@ -2,6 +2,7 @@ import { ConvexError } from "convex/values";
 
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
+import { shouldShowCleanViewCode } from "../ai/jev";
 import { getMailingListInfo } from "../mailingLists/policy";
 import { getMessageLocation, isAllMailLocation } from "./location";
 import { getThreadRowFlags } from "./threadState";
@@ -244,7 +245,7 @@ export async function toAllMailThreadListItem(
     .order("desc")
     .take(ALL_MAIL_THREAD_SCAN);
   for (const message of messages) {
-    if (message.hiddenAt !== undefined) continue;
+    if (message.hiddenAt !== undefined || message.deliveryHold) continue;
     const listItem = await toMessageListItem(ctx, message, reads);
     if (!listItem) return null;
     if (
@@ -301,5 +302,13 @@ export async function toMessageDetail(
   ]);
   if (!listItem) throw new ConvexError("Message not found");
 
-  return { ...listItem, attachments, cleanView, content };
+  return {
+    ...listItem,
+    attachments,
+    cleanView:
+      cleanView?.code && !shouldShowCleanViewCode(listItem.classification)
+        ? { ...cleanView, code: undefined }
+        : cleanView,
+    content,
+  };
 }

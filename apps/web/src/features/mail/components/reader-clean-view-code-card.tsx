@@ -27,7 +27,10 @@ export function CleanViewCodeCard({
         <p className="mail-label text-[10px] leading-3 font-medium tracking-wide uppercase">
           {code.label || "Code"}
         </p>
-        <p className="text-foreground mt-1 font-mono text-2xl leading-8 font-semibold tracking-[0.18em]">
+        <p
+          className="text-foreground mt-1 truncate font-mono text-2xl leading-8 font-semibold tracking-[0.18em]"
+          title={code.value}
+        >
           {code.value}
         </p>
       </div>

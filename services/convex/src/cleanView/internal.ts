@@ -2,7 +2,9 @@ import { v } from "convex/values";
 
 import type { Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
-import { internalMutation, internalQuery } from "../_generated/server";
+import { internalQuery } from "../_generated/server";
+import { internalMutation } from "../functions";
+import { releaseDeliveryIfReady } from "../mail/deliveryHold";
 
 export const getJobInput = internalQuery({
   args: { messageId: v.id("messages"), jobKey: v.string() },
@@ -68,6 +70,7 @@ export const complete = internalMutation({
       generatedAt: now,
       updatedAt: now,
     });
+    await releaseDeliveryIfReady(ctx, args.messageId);
     return true;
   },
 });
@@ -86,6 +89,7 @@ export const fail = internalMutation({
       error: args.error.slice(0, 500),
       updatedAt: Date.now(),
     });
+    await releaseDeliveryIfReady(ctx, args.messageId);
     return true;
   },
 });

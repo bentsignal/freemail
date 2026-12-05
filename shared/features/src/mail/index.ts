@@ -2,6 +2,8 @@ export { DEMO_MAIL_ACCOUNTS, DEMO_MAIL_THREADS } from "./demo";
 export { readCachedAccountPage } from "./account-page-cache";
 export { parseEmailText } from "./email-text";
 export { prepareEmailHtmlForDisplay } from "./email-html";
+export { extractEmailLinks, formatEmailSource } from "./email-source";
+export type { EmailSourceLink } from "./email-source";
 export {
   normalizeRecipientFields,
   normalizeRecipients,

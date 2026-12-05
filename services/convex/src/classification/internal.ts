@@ -2,15 +2,18 @@ import { makeFunctionReference } from "convex/server";
 import { v } from "convex/values";
 
 import type { Id } from "../_generated/dataModel";
-import { internalMutation, internalQuery } from "../_generated/server";
+import { internalQuery } from "../_generated/server";
 import { shouldAutoGenerateCleanView } from "../cleanView/policy";
 import { queueCleanViewForMessage } from "../cleanView/queue";
 import { reconcileEmbeddingSelection } from "../embedding/internal";
+import { internalMutation } from "../functions";
 import { rateLimiter } from "../limiter";
+import { releaseDeliveryIfReady } from "../mail/deliveryHold";
 import {
   vClassificationCategory,
   vClassificationSignal,
   vClassificationSource,
+  vMailThreat,
 } from "../mail/validators";
 import {
   findMatchingSuppression,
@@ -141,6 +144,9 @@ export const complete = internalMutation({
     confidence: v.number(),
     reason: v.string(),
     isSpam: v.boolean(),
+    threat: v.optional(vMailThreat),
+    threatScore: v.optional(v.number()),
+    codeScore: v.optional(v.number()),
     signals: v.array(vClassificationSignal),
     source: vClassificationSource,
     model: v.optional(v.string()),
@@ -170,6 +176,9 @@ export const complete = internalMutation({
       confidence: args.confidence,
       reason: args.reason.slice(0, 240),
       isSpam: args.isSpam,
+      threat: args.threat,
+      threatScore: args.threatScore,
+      codeScore: args.codeScore,
       shouldEmbed:
         message.inInbox && !args.isSpam && isImportantMessage(args.importance),
       signals: args.signals,
@@ -190,6 +199,7 @@ export const complete = internalMutation({
     );
     if (suppression) {
       await suppressMessageAsSpam(ctx, message, suppression._id, now);
+      await releaseDeliveryIfReady(ctx, message._id);
       return true;
     }
     await reconcileEmbeddingSelection(ctx, message._id);
@@ -205,6 +215,7 @@ export const complete = internalMutation({
         messageId: message._id,
       });
     }
+    await releaseDeliveryIfReady(ctx, message._id);
     return true;
   },
 });

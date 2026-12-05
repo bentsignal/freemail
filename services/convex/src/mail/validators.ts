@@ -129,6 +129,8 @@ export const vMessage = v.object({
   archivedAt: v.optional(v.number()),
   archivedFromInbox: v.optional(v.boolean()),
   hiddenAt: v.optional(v.number()),
+  /** New mail kept out of the inbox until it's screened (`deliveryHold.ts`). */
+  deliveryHold: v.optional(v.object({ heldAt: v.number() })),
   isRead: v.boolean(),
   isPinned: v.boolean(),
   focusBucket: v.optional(vFocusBucket),
@@ -197,6 +199,13 @@ export const vClassificationSource = v.union(
   v.literal("manual"),
 );
 
+export const vMailThreat = v.union(
+  v.literal("safe"),
+  v.literal("spam"),
+  v.literal("scam"),
+  v.literal("phishing"),
+);
+
 export const vClassificationSignal = v.object({
   code: v.string(),
   explanation: v.string(),
@@ -215,6 +224,11 @@ export const vMessageClassification = v.object({
   summary: v.string(),
   cleanedMarkdown: v.optional(v.string()),
   isSpam: v.optional(v.boolean()),
+  /** Jev's screening verdict and how likely it found the mail unsafe. */
+  threat: v.optional(vMailThreat),
+  threatScore: v.optional(v.number()),
+  /** How likely Jev found a code to use; the clean view's code shows past 0.5. */
+  codeScore: v.optional(v.number()),
   shouldEmbed: v.boolean(),
   source: vClassificationSource,
   promptVersion: v.string(),
@@ -230,6 +244,22 @@ export const vMessageClassification = v.object({
   recoveryAttemptedAt: v.optional(v.number()),
   classifiedAt: v.optional(v.number()),
   createdAt: v.number(),
+  updatedAt: v.number(),
+});
+
+/** One per thread the inbox counts as unread (see `inboxUnread.ts`). */
+export const vInboxUnreadThread = v.object({
+  ownerId: v.string(),
+  accountId: v.id("mailAccounts"),
+  threadId: v.id("threads"),
+});
+
+/** Each account's count of `inboxUnreadThreads`, one document per owner. */
+export const vInboxUnreadCounts = v.object({
+  ownerId: v.string(),
+  byAccount: v.record(v.string(), v.number()),
+  /** Set once every unread thread has been counted; until then reads scan. */
+  readyAt: v.optional(v.number()),
   updatedAt: v.number(),
 });
 

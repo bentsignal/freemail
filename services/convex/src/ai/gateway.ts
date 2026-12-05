@@ -16,7 +16,7 @@ export class AiDailyLimitError extends Error {
 export async function postAiGateway(args: {
   ctx: ActionCtx;
   ownerId: string;
-  path: "/v1/responses" | "/v1/embeddings";
+  path: "/v1/responses" | "/v1/embeddings" | "/alpha/decisions";
   body: Record<string, unknown>;
   requestKey: string;
   kind: UsageKind;
@@ -112,13 +112,19 @@ async function completeUsage(
   const usage = extractUsage(data, args.kind);
   await args.ctx.runMutation(internal.aiUsage.internal.complete, {
     requestKey: args.requestKey,
-    costUsd: usage
-      ? calculateModelCostUsd(args.model, usage)
-      : args.reservedCostUsd,
+    costUsd:
+      reportedCostUsd(data) ??
+      (usage ? calculateModelCostUsd(args.model, usage) : args.reservedCostUsd),
     inputTokens: usage?.inputTokens,
     cachedInputTokens: usage?.cachedInputTokens,
     outputTokens: usage?.outputTokens,
   });
+}
+
+export function reportedCostUsd(data: unknown) {
+  if (!isRecord(data) || !isRecord(data.usage)) return undefined;
+  const cost = data.usage.cost;
+  return isFiniteNumber(cost) && cost >= 0 ? cost : undefined;
 }
 
 function extractUsage(data: unknown, kind: UsageKind) {
