@@ -182,6 +182,7 @@ import type * as providers_microsoft_http from "../providers/microsoft/http.js";
 import type * as providers_microsoft_mailImport from "../providers/microsoft/mailImport.js";
 import type * as providers_microsoft_oauth from "../providers/microsoft/oauth.js";
 import type * as providers_microsoft_tokenAccess from "../providers/microsoft/tokenAccess.js";
+import type * as providers_mimeText from "../providers/mimeText.js";
 import type * as providers_types from "../providers/types.js";
 import type * as registrationEmail from "../registrationEmail.js";
 import type * as replyDrafts_model from "../replyDrafts/model.js";
@@ -377,6 +378,7 @@ declare const fullApi: ApiFromModules<{
   "providers/microsoft/mailImport": typeof providers_microsoft_mailImport;
   "providers/microsoft/oauth": typeof providers_microsoft_oauth;
   "providers/microsoft/tokenAccess": typeof providers_microsoft_tokenAccess;
+  "providers/mimeText": typeof providers_mimeText;
   "providers/types": typeof providers_types;
   registrationEmail: typeof registrationEmail;
   "replyDrafts/model": typeof replyDrafts_model;

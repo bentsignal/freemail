@@ -10,13 +10,22 @@ import { simpleParser } from "mailparser";
 
 import type { NormalizedMessage } from "../types";
 import { sanitizeEmailHtml } from "../../mail/html";
+import { toWellFormed, truncateText } from "../../mail/text";
+import {
+  collapseWhitespace,
+  finiteTime,
+  MAX_ADDRESSES,
+  MAX_HEADER_VALUE_LENGTH,
+  MAX_SUBJECT_LENGTH,
+  MAX_TEXT_LENGTH,
+  optionalText,
+  toHeaders,
+} from "../mimeText";
 import {
   createAttachmentId,
   createRemoteMessageId,
   createThreadId,
 } from "./identifiers";
-
-const MAX_TEXT_LENGTH = 100_000;
 
 export async function normalizeMessage(
   accountAddress: string,
@@ -26,23 +35,29 @@ export async function normalizeMessage(
 ) {
   const parsed = await simpleParser(message.source ?? Buffer.alloc(0));
   const direction = mailboxKind(mailbox) === "sent" ? "outgoing" : "incoming";
-  const receivedAt = new Date(
-    parsed.date ?? message.envelope?.date ?? message.internalDate ?? Date.now(),
-  ).getTime();
+  const receivedAt =
+    finiteTime(parsed.date) ??
+    finiteTime(message.envelope?.date) ??
+    finiteTime(toDate(message.internalDate)) ??
+    Date.now();
   const internetMessageId = message.envelope?.messageId;
   const remoteMessageId = createRemoteMessageId(
     mailbox.path,
     uidValidity,
     message.uid,
   );
-  const plainText = parsed.text?.slice(0, MAX_TEXT_LENGTH);
+  const plainText = optionalText(parsed.text, MAX_TEXT_LENGTH);
   const sanitizedHtml = sanitizeEmailHtml(
     typeof parsed.html === "string"
-      ? parsed.html.slice(0, MAX_TEXT_LENGTH)
+      ? truncateText(parsed.html, MAX_TEXT_LENGTH)
       : undefined,
   );
-  const snippet = collapseWhitespace(plainText ?? parsed.subject ?? "").slice(
-    0,
+  const subject = optionalText(
+    parsed.subject ?? message.envelope?.subject,
+    MAX_SUBJECT_LENGTH,
+  );
+  const snippet = truncateText(
+    collapseWhitespace(plainText ?? subject ?? ""),
     500,
   );
   const references = Array.isArray(parsed.references)
@@ -56,7 +71,7 @@ export async function normalizeMessage(
       references.at(0) ?? message.envelope?.inReplyTo ?? internetMessageId,
       parsed.subject,
     ),
-    internetMessageId,
+    internetMessageId: optionalText(internetMessageId, MAX_HEADER_VALUE_LENGTH),
     from: toAddresses(message.envelope?.from)[0] ?? {
       address: accountAddress,
     },
@@ -64,14 +79,11 @@ export async function normalizeMessage(
     to: toAddresses(message.envelope?.to),
     cc: toAddresses(message.envelope?.cc),
     bcc: toAddresses(message.envelope?.bcc),
-    subject: parsed.subject ?? message.envelope?.subject ?? "(no subject)",
+    subject: subject ?? "(no subject)",
     snippet,
     plainText,
-    sanitizedHtml,
-    headers: parsed.headerLines.slice(0, 500).map((header) => ({
-      name: header.key,
-      value: header.line.slice(header.line.indexOf(":") + 1).trim(),
-    })),
+    sanitizedHtml: sanitizedHtml && toWellFormed(sanitizedHtml),
+    headers: toHeaders(parsed.headerLines),
     remoteLabelIds: [mailbox.path],
     sentAt: direction === "outgoing" ? receivedAt : undefined,
     receivedAt,
@@ -81,13 +93,15 @@ export async function normalizeMessage(
     direction,
     attachments: parsed.attachments.map((attachment, index) => ({
       remoteAttachmentId: createAttachmentId(remoteMessageId, index),
-      fileName: attachment.filename ?? `attachment-${index + 1}`,
-      contentType: attachment.contentType,
-      size: attachment.size,
+      fileName:
+        optionalText(attachment.filename, 500) ?? `attachment-${index + 1}`,
+      contentType:
+        optionalText(attachment.contentType, 255) ?? "application/octet-stream",
+      size: Number.isFinite(attachment.size) ? attachment.size : 0,
       isInline:
         attachment.contentDisposition === "inline" ||
         attachment.related === true,
-      contentId: attachment.contentId,
+      contentId: optionalText(attachment.contentId, 1_000),
     })),
   } satisfies NormalizedMessage;
 }
@@ -122,9 +136,10 @@ function mailboxKind(mailbox: ListResponse) {
 function toAddresses(addresses: MessageAddressObject[] | undefined) {
   return (addresses ?? [])
     .filter((address) => Boolean(address.address?.includes("@")))
+    .slice(0, MAX_ADDRESSES)
     .map((address) => ({
-      address: address.address?.toLowerCase() ?? "",
-      name: address.name ?? undefined,
+      address: toWellFormed(address.address?.toLowerCase() ?? ""),
+      name: optionalText(address.name, 500),
     }));
 }
 
@@ -133,6 +148,6 @@ function optionalAddresses(addresses: MessageAddressObject[] | undefined) {
   return normalized.length > 0 ? normalized : undefined;
 }
 
-function collapseWhitespace(value: string) {
-  return value.replace(/\s+/gu, " ").trim();
+function toDate(value: Date | string | undefined) {
+  return typeof value === "string" ? new Date(value) : value;
 }
