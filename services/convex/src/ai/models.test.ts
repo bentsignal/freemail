@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { shouldShowCleanViewCode } from "./jev";
 import {
   classificationRequest,
   cleanViewRequest,
@@ -33,6 +34,7 @@ function jevResponse(threat: Record<string, unknown>) {
         confidence: 0.88,
       },
       importance: { type: "score", score: 3, confidence: 0.6 },
+      code: { type: "noul", noul: 0.04 },
     },
     usage: { input_tokens: 500, output_tokens: 80, cost: 0.000021 },
   };
@@ -47,6 +49,7 @@ describe("Jev classification", () => {
         threat: { type: "choice" },
         category: { type: "choice" },
         importance: { type: "score" },
+        code: { type: "noul" },
       },
     });
   });
@@ -67,6 +70,7 @@ describe("Jev classification", () => {
       reason: "Safe (10% unsafe)",
       isSpam: false,
       threat: "safe",
+      codeScore: 0.04,
     });
     expect(result.threatScore).toBeCloseTo(0.1);
   });
@@ -111,7 +115,14 @@ describe("Jev classification", () => {
     ).toMatchObject({ isSpam: false, threat: "safe" });
   });
 
-  it.each(["threat", "category", "importance"])(
+  it("shows the clean view's code only when Jev found one", () => {
+    expect(shouldShowCleanViewCode({ codeScore: 0.97 })).toBe(true);
+    expect(shouldShowCleanViewCode({ codeScore: 0.03 })).toBe(false);
+    expect(shouldShowCleanViewCode({})).toBe(true);
+    expect(shouldShowCleanViewCode(null)).toBe(true);
+  });
+
+  it.each(["threat", "category", "importance", "code"])(
     "rejects a response missing %s",
     (question) => {
       const response = jevResponse({ choice: "safe" });
@@ -148,9 +159,9 @@ describe("clean view model output", () => {
         bodyWasTruncated: false,
       }),
     ).toMatchObject({
-      model: "openai/gpt-5.6-luna",
+      model: "openai/gpt-6-luna",
       max_output_tokens: 2_000,
-      reasoning: { effort: "low" },
+      reasoning: { effort: "none" },
     });
   });
 

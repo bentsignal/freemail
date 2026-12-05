@@ -117,6 +117,7 @@ async function completeClassification(
     isSpam,
     threat: isSpam ? "phishing" : "safe",
     threatScore: isSpam ? 0.99 : 0.01,
+    codeScore: 0.02,
     signals: [],
     source: "model",
     model: "typesafe/jev-1.14",
@@ -138,7 +139,8 @@ async function completeCleanView({ t }: Setup, messageId: Id<"messages">) {
     jobKey,
     summary: "Sender says hello.",
     cleanedMarkdown: "Hello there",
-    model: "gpt-5.6-luna",
+    code: { label: "Reply", value: "C" },
+    model: "gpt-6-luna",
   });
 }
 
@@ -161,6 +163,11 @@ it("keeps fresh mail out of the inbox until it's screened and cleaned", async ()
   await expect(
     s.owner.query(api.mail.queries.getUnreadCounts, {}),
   ).resolves.toMatchObject({ all: 1 });
+  const detail = await s.owner.query(api.mail.queries.getMessage, {
+    messageId,
+  });
+  expect(detail.cleanView).toMatchObject({ summary: "Sender says hello." });
+  expect(detail.cleanView?.code).toBeUndefined();
 });
 
 it("sends spam straight to Spam without a notification", async () => {

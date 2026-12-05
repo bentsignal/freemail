@@ -28,12 +28,14 @@ production). Clean-view and embedding overrides are bare OpenAI names (the
 
 ```sh
 pnpm --filter @freemail/convex exec convex env set AI_CLASSIFICATION_MODEL typesafe/jev-1.14
-pnpm --filter @freemail/convex exec convex env set AI_CLEAN_VIEW_MODEL gpt-5.6-luna
+pnpm --filter @freemail/convex exec convex env set AI_CLEAN_VIEW_MODEL gpt-6-luna
 pnpm --filter @freemail/convex exec convex env set AI_EMBEDDING_MODEL text-embedding-3-small
 ```
 
 The model variables are optional. Classification defaults to
-`typesafe/jev-1.14`, clean-view generation to `gpt-5.6-luna`, and embeddings
+`typesafe/jev-1.14`, clean-view generation to `gpt-6-luna` (reasoning
+effort `none`, the fastest of the small ZDR models benchmarked at equal or
+better quality), and embeddings
 to `text-embedding-3-small`. A model needs an entry in `aiUsage/pricing.ts`
 before it can be used; when the gateway reports a request's cost, that cost
 is recorded instead. If the gateway is unreachable (a self-hosted or
@@ -42,7 +44,7 @@ after its retries, and embedding jobs fail.
 
 ## Screening and the delivery hold
 
-Jev answers three questions about each message in one request:
+Jev answers four questions about each message in one request:
 
 - `threat`: safe, spam, scam, or phishing. The message is spam when Jev puts
   at least `SPAM_THRESHOLD` (0.8) of its probability on the three unsafe
@@ -51,6 +53,10 @@ Jev answers three questions about each message in one request:
   `Phishing (97% unsafe)`.
 - `category`: one of the six categories.
 - `importance`: a five-level score, stored as 0 to 1.
+- `code`: whether the mail gives the recipient a code to enter or show,
+  stored as `codeScore`. The clean view's extracted code is shown only past
+  `CODE_THRESHOLD` (0.5), so reply keywords, promo codes, and order numbers
+  the clean-view model picks up stay hidden.
 
 Fresh incoming mail (what a sync would notify about) gets a `deliveryHold`
 (`src/mail/deliveryHold.ts`). Its classification and clean view start

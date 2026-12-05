@@ -65,6 +65,8 @@ from the CLI."` (run `auth login` first if `auth status` says false). Then
 AI_CLASSIFICATION_MODEL`. If it names an OpenAI model, remove it
     (`pnpm exec convex env remove --prod AI_CLASSIFICATION_MODEL`); it's
     ignored now, and Jev (`typesafe/jev-1.14`) is the default.
+  - Same for `AI_CLEAN_VIEW_MODEL`: if it's set (for example to
+    `gpt-5.6-luna`), remove it so the new default, `gpt-6-luna`, applies.
   - Send yourself an ordinary email from another account, then one that
     looks like phishing (for example, subject "Your mailbox is full", body
     "Sign in at http://mail-quota-upgrade.top to keep receiving mail").

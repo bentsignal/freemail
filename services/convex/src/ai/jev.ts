@@ -9,6 +9,8 @@ import { CLASSIFICATION_OUTPUT_SCHEMA_VERSION } from "../classification/constant
 
 /** How likely Jev must find mail unsafe before it goes to Spam. */
 export const SPAM_THRESHOLD = 0.8;
+/** How likely Jev must find a usable code before the clean view shows one. */
+export const CODE_THRESHOLD = 0.5;
 
 const THREAT_CRITERIA = {
   safe: "Legitimate mail the recipient would expect or reasonably want: personal and work mail, receipts, shipping, billing, account and security notices from the real company, newsletters and marketing from companies the recipient has dealt with, and automated notifications. Unwanted marketing from a real company is still safe.",
@@ -80,6 +82,18 @@ export function classificationRequest(args: {
         ].join(" "),
         criteria: IMPORTANCE_LEVELS,
       },
+      code: {
+        type: "noul",
+        instructions: [
+          "Does this email give the recipient one code to enter, show, or use?",
+          UNTRUSTED,
+        ].join(" "),
+        criteria: {
+          true: "A verification, sign-in, security, access, door, or pickup code the recipient types in or shows someone.",
+          false:
+            "No such code. Order, tracking, invoice, confirmation, reference, and phone numbers, prices, dates, promo or discount codes, and reply keywords such as 'reply C to confirm' are not codes.",
+        },
+      },
     },
   };
 }
@@ -90,6 +104,7 @@ export function parseClassification(data: unknown) {
   const threat = readChoice(answers.threat, isThreat);
   const category = readChoice(answers.category, isCategory);
   const importance = readScore(answers.importance);
+  const codeScore = readNoul(answers.code);
   const unsafe = unsafeProbability(threat);
   const isSpam = unsafe >= SPAM_THRESHOLD;
   const flaggedAs = isSpam ? likeliestThreat(threat) : "safe";
@@ -102,9 +117,11 @@ export function parseClassification(data: unknown) {
     isSpam,
     threat: flaggedAs,
     threatScore: unsafe,
+    codeScore,
   } satisfies ClassificationResult & {
     threat: MailThreat;
     threatScore: number;
+    codeScore: number;
   };
 }
 
@@ -139,6 +156,21 @@ function readChoice<T extends string>(
 function readScore(answer: unknown) {
   if (!isRecord(answer) || !isFiniteNumber(answer.score)) throw invalid();
   return clamp(answer.score / (IMPORTANCE_LEVELS.length - 1));
+}
+
+function readNoul(answer: unknown) {
+  if (!isRecord(answer) || !isProbability(answer.noul)) throw invalid();
+  return answer.noul;
+}
+
+/** Jev's code answer gates the code the clean view extracted. */
+export function shouldShowCleanViewCode(
+  classification: { codeScore?: number } | null,
+) {
+  return (
+    classification?.codeScore === undefined ||
+    classification.codeScore >= CODE_THRESHOLD
+  );
 }
 
 function unsafeProbability(threat: ChoiceAnswer<MailThreat>) {

@@ -227,6 +227,8 @@ export const vMessageClassification = v.object({
   /** Jev's screening verdict and how likely it found the mail unsafe. */
   threat: v.optional(vMailThreat),
   threatScore: v.optional(v.number()),
+  /** How likely Jev found a code to use; the clean view's code shows past 0.5. */
+  codeScore: v.optional(v.number()),
   shouldEmbed: v.boolean(),
   source: vClassificationSource,
   promptVersion: v.string(),

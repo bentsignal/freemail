@@ -146,6 +146,7 @@ export const complete = internalMutation({
     isSpam: v.boolean(),
     threat: v.optional(vMailThreat),
     threatScore: v.optional(v.number()),
+    codeScore: v.optional(v.number()),
     signals: v.array(vClassificationSignal),
     source: vClassificationSource,
     model: v.optional(v.string()),
@@ -177,6 +178,7 @@ export const complete = internalMutation({
       isSpam: args.isSpam,
       threat: args.threat,
       threatScore: args.threatScore,
+      codeScore: args.codeScore,
       shouldEmbed:
         message.inInbox && !args.isSpam && isImportantMessage(args.importance),
       signals: args.signals,

@@ -71,6 +71,7 @@ export function canReserveDailyUsage(
 /** Per-million-token prices; a family also covers its dated snapshots. */
 const MODEL_PRICING = [
   { family: "typesafe/jev-", input: 0.042, cachedInput: 0.042, output: 0 },
+  { family: "gpt-6-luna", input: 0.1, cachedInput: 0.01, output: 0.5 },
   { family: "gpt-5.6-luna", input: 1, cachedInput: 0.1, output: 6 },
   { family: "gpt-5.4-mini", input: 0.75, cachedInput: 0.075, output: 4.5 },
   { family: "gpt-5-mini", input: 0.25, cachedInput: 0.025, output: 2 },
