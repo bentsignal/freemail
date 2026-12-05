@@ -70,9 +70,9 @@ export async function enrichMessagePage<T extends { page: Doc<"messages">[] }>(
   const { page: messages, ...pagination } = results;
   const reads = createListReads(ctx);
   const page = await Promise.all(
-    messages.map(async (message) => {
-      return await toMessageListItem(ctx, message, reads);
-    }),
+    messages
+      .filter((message) => message.deliveryHold === undefined)
+      .map(async (message) => await toMessageListItem(ctx, message, reads)),
   );
   return {
     ...pagination,

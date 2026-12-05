@@ -68,44 +68,37 @@ export function canReserveDailyUsage(
   );
 }
 
+/** Per-million-token prices; a family also covers its dated snapshots. */
+const MODEL_PRICING = [
+  { family: "typesafe/jev-", input: 0.042, cachedInput: 0.042, output: 0 },
+  { family: "gpt-6-luna", input: 0.1, cachedInput: 0.01, output: 0.5 },
+  { family: "gpt-5.6-luna", input: 1, cachedInput: 0.1, output: 6 },
+  { family: "gpt-5.4-mini", input: 0.75, cachedInput: 0.075, output: 4.5 },
+  { family: "gpt-5-mini", input: 0.25, cachedInput: 0.025, output: 2 },
+  { family: "gpt-5-nano", input: 0.05, cachedInput: 0.005, output: 0.4 },
+  {
+    family: "text-embedding-3-small",
+    input: 0.02,
+    cachedInput: 0.02,
+    output: 0,
+  },
+];
+
 function pricingForModel(gatewayOrOpenAiModel: string) {
   const model = gatewayOrOpenAiModel.replace(/^openai\//u, "");
-  if (model === "gpt-5.6-luna" || model.startsWith("gpt-5.6-luna-")) {
-    return {
-      inputPerMillion: 1,
-      cachedInputPerMillion: 0.1,
-      outputPerMillion: 6,
-    };
+  const pricing = MODEL_PRICING.find(
+    ({ family }) =>
+      model === family ||
+      model.startsWith(family.endsWith("-") ? family : `${family}-`),
+  );
+  if (!pricing) {
+    throw new Error(`AI usage pricing is not configured for model ${model}`);
   }
-  if (model === "gpt-5.4-mini" || model.startsWith("gpt-5.4-mini-")) {
-    return {
-      inputPerMillion: 0.75,
-      cachedInputPerMillion: 0.075,
-      outputPerMillion: 4.5,
-    };
-  }
-  if (model === "gpt-5-mini" || model.startsWith("gpt-5-mini-")) {
-    return {
-      inputPerMillion: 0.25,
-      cachedInputPerMillion: 0.025,
-      outputPerMillion: 2,
-    };
-  }
-  if (model === "gpt-5-nano" || model.startsWith("gpt-5-nano-")) {
-    return {
-      inputPerMillion: 0.05,
-      cachedInputPerMillion: 0.005,
-      outputPerMillion: 0.4,
-    };
-  }
-  if (model === "text-embedding-3-small") {
-    return {
-      inputPerMillion: 0.02,
-      cachedInputPerMillion: 0.02,
-      outputPerMillion: 0,
-    };
-  }
-  throw new Error(`AI usage pricing is not configured for model ${model}`);
+  return {
+    inputPerMillion: pricing.input,
+    cachedInputPerMillion: pricing.cachedInput,
+    outputPerMillion: pricing.output,
+  };
 }
 
 function nonnegativeInteger(value: number) {

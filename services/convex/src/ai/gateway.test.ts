@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { gatewayModelId, gatewayRequestBody } from "./gateway";
+import { gatewayModelId, gatewayRequestBody, reportedCostUsd } from "./gateway";
 
 describe("AI Gateway requests", () => {
   it("addresses bare model names as OpenAI models", () => {
@@ -19,5 +19,11 @@ describe("AI Gateway requests", () => {
       model: "openai/gpt-5-nano",
       provider: { zdr: true },
     });
+  });
+
+  it("prefers the cost the gateway reports", () => {
+    expect(reportedCostUsd({ usage: { cost: 0.000021 } })).toBe(0.000021);
+    expect(reportedCostUsd({ usage: { input_tokens: 5 } })).toBeUndefined();
+    expect(reportedCostUsd({ usage: { cost: -1 } })).toBeUndefined();
   });
 });

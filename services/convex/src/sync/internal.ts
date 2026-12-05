@@ -10,12 +10,14 @@ import { internalAction, internalQuery } from "../_generated/server";
 import { CLASSIFICATION_PROMPT_VERSION } from "../classification/constants";
 import { queueClassificationForMessage } from "../classification/queue";
 import { shouldRequestAutomaticCleanView } from "../cleanView/policy";
+import { queueCleanViewForMessage } from "../cleanView/queue";
 import { reconcileEmbeddingSelection } from "../embedding/internal";
 import { internalMutation } from "../functions";
 import { isProviderMessageArchived } from "../mail/archive";
+import { holdDelivery, shouldHoldDelivery } from "../mail/deliveryHold";
 import { getActiveAccount } from "../mail/helpers";
 import { createMessageSearchText } from "../mail/search";
-import { getThreadInboxState } from "../mail/threadState";
+import { recalculateThread, uniqueAddresses } from "../mail/threadState";
 import {
   vEncryptedEnvelope,
   vMailboxAddress,
@@ -28,7 +30,6 @@ import {
   findMatchingSuppression,
   suppressMessageAsSpam,
 } from "../mailingLists/suppression";
-import { queueNewMailNotification } from "../notifications/internal";
 import { shouldNotifyForProviderMessage } from "../notifications/policy";
 import { toSentAttachments } from "../outbox/sent";
 import { GmailAdapter, GmailApiError } from "../providers/gmail/api";
@@ -1244,6 +1245,17 @@ export async function writeProviderMessage(
     inInbox && storedMessage
       ? await findMatchingSuppression(ctx, storedMessage)
       : null;
+  if (
+    shouldHoldDelivery({
+      notifyNewMail: args.notifyNewMail,
+      messageExists: existing !== null,
+      direction: message.direction,
+      inInbox,
+      suppressed: suppression !== null,
+    })
+  ) {
+    await holdDelivery(ctx, messageId, now);
+  }
   if (suppression && storedMessage) {
     await suppressMessageAsSpam(ctx, storedMessage, suppression._id, now);
   } else if (inInbox) {
@@ -1252,31 +1264,23 @@ export async function writeProviderMessage(
       messageId,
       promptVersion: CLASSIFICATION_PROMPT_VERSION,
       replaceManual: false,
-      generateCleanView:
-        args.automaticCleanView !== false &&
-        shouldRequestAutomaticCleanView({
-          messageExists: existing !== null,
-          direction: message.direction,
-          inInbox,
-        })
-          ? true
-          : undefined,
     });
+    if (
+      args.automaticCleanView !== false &&
+      shouldRequestAutomaticCleanView({
+        messageExists: existing !== null,
+        direction: message.direction,
+        inInbox,
+      })
+    ) {
+      await queueCleanViewForMessage(ctx, {
+        ownerId: args.ownerId,
+        messageId,
+      });
+    }
   }
   await reconcileEmbeddingSelection(ctx, messageId);
   await recalculateThread(ctx, thread._id);
-  if (
-    args.notifyNewMail &&
-    !existing &&
-    message.direction === "incoming" &&
-    inInbox &&
-    !suppression
-  ) {
-    await queueNewMailNotification(ctx, {
-      ownerId: args.ownerId,
-      messageId,
-    });
-  }
 }
 
 export const updateProviderMessageReadState = internalMutation({
@@ -1743,52 +1747,6 @@ async function reconcileAttachments(
       });
     }
   }
-}
-
-async function recalculateThread(ctx: MutationCtx, threadId: Id<"threads">) {
-  const thread = await ctx.db.get(threadId);
-  if (!thread) return;
-  const messages = await ctx.db
-    .query("messages")
-    .withIndex("by_thread_received", (q) => q.eq("threadId", threadId))
-    .collect();
-  if (messages.length === 0) {
-    await ctx.db.delete(threadId);
-    return;
-  }
-  const latest = messages.reduce((current, message) =>
-    message.receivedAt > current.receivedAt ? message : current,
-  );
-  const inboxState = getThreadInboxState(messages);
-  await ctx.db.patch(threadId, {
-    subject: latest.subject,
-    snippet: latest.snippet,
-    participants: uniqueAddresses(
-      messages.flatMap((message) => [
-        message.from,
-        ...message.to,
-        ...message.cc,
-      ]),
-    ),
-    latestMessageAt:
-      inboxState.latestInboxMessage?.receivedAt ?? latest.receivedAt,
-    latestInboxMessageAt: inboxState.latestInboxMessageAt,
-    latestInboxMessageId: inboxState.latestInboxMessageId,
-    messageCount: messages.length,
-    unreadCount: messages.filter((message) => !message.isRead).length,
-    inInbox: inboxState.inInbox,
-    isPinned: inboxState.isPinned,
-    hasAttachments: messages.some((message) => message.hasAttachments),
-    updatedAt: Date.now(),
-  });
-}
-
-function uniqueAddresses(addresses: { address: string; name?: string }[]) {
-  return [
-    ...new Map(
-      addresses.map((address) => [address.address.toLowerCase(), address]),
-    ).values(),
-  ];
 }
 
 function safeErrorMessage(error: unknown) {

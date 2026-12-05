@@ -15,22 +15,62 @@ team's paid plan, isolated dev deployments included. Usage is billed on the
 Convex invoice. Every request asks for zero-data-retention endpoints
 (`provider: { zdr: true }`).
 
-The models are OpenAI's, addressed as `openai/<model>`. Override them per
-deployment with bare OpenAI names (the `openai/` prefix is added for you;
-add `--prod` after `env set` for production):
+Classification uses TypeSafe's Jev (`typesafe/jev-1.14`, ZDR) through the
+gateway's decisions API (`POST /alpha/decisions`, `src/ai/jev.ts`). Jev
+doesn't write text: it answers choice and score questions with
+probabilities, in about 100 ms, for about $0.00002 an email. Clean views
+and embeddings use OpenAI models, addressed as `openai/<model>`.
+
+Override the models per deployment (add `--prod` after `env set` for
+production). Clean-view and embedding overrides are bare OpenAI names (the
+`openai/` prefix is added for you); a classification override must be a
+`typesafe/` model, and anything else is ignored:
 
 ```sh
-pnpm --filter @freemail/convex exec convex env set AI_CLASSIFICATION_MODEL gpt-5-mini
-pnpm --filter @freemail/convex exec convex env set AI_CLEAN_VIEW_MODEL gpt-5.6-luna
+pnpm --filter @freemail/convex exec convex env set AI_CLASSIFICATION_MODEL typesafe/jev-1.14
+pnpm --filter @freemail/convex exec convex env set AI_CLEAN_VIEW_MODEL gpt-6-luna
 pnpm --filter @freemail/convex exec convex env set AI_EMBEDDING_MODEL text-embedding-3-small
 ```
 
-The model variables are optional. Classification defaults to `gpt-5-nano`,
-clean-view generation to `gpt-5.6-luna`, and embeddings to
-`text-embedding-3-small`. A model needs an entry in `aiUsage/pricing.ts`
-before it can be used. If the gateway is unreachable (a self-hosted or
+The model variables are optional. Classification defaults to
+`typesafe/jev-1.14`, clean-view generation to `gpt-6-luna` (reasoning
+effort `none`, the fastest of the small ZDR models benchmarked at equal or
+better quality), and embeddings
+to `text-embedding-3-small`. A model needs an entry in `aiUsage/pricing.ts`
+before it can be used; when the gateway reports a request's cost, that cost
+is recorded instead. If the gateway is unreachable (a self-hosted or
 anonymous local backend), classification falls back to deterministic rules
 after its retries, and embedding jobs fail.
+
+## Screening and the delivery hold
+
+Jev answers four questions about each message in one request:
+
+- `threat`: safe, spam, scam, or phishing. The message is spam when Jev puts
+  at least `SPAM_THRESHOLD` (0.8) of its probability on the three unsafe
+  answers. The stored classification keeps `threat` (the likeliest unsafe
+  answer, or `safe`), `threatScore` (that probability), and a reason such as
+  `Phishing (97% unsafe)`.
+- `category`: one of the six categories.
+- `importance`: a five-level score, stored as 0 to 1.
+- `code`: whether the mail gives the recipient a code to enter or show,
+  stored as `codeScore`. The clean view's extracted code is shown only past
+  `CODE_THRESHOLD` (0.5), so reply keywords, promo codes, and order numbers
+  the clean-view model picks up stay hidden.
+
+Fresh incoming mail (what a sync would notify about) gets a `deliveryHold`
+(`src/mail/deliveryHold.ts`). Its classification and clean view start
+together. While it's held, the message isn't in its thread's inbox
+projection, the unread counts, search, or the reader, and no notification
+goes out. It's released when:
+
+- Jev flags it: straight to the Spam mailbox, with no notification.
+- Jev clears it and its clean view is ready (or failed): into the inbox,
+  then the new-mail notification.
+- `DELIVERY_HOLD_MAX_MS` (15 s) passes first: delivered as it is, so a slow
+  or unreachable gateway never loses mail.
+
+Mail from full syncs, imports, and other backfills isn't held.
 
 ## Classification lifecycle
 
