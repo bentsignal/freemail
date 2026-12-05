@@ -56,3 +56,20 @@ from the CLI."` (run `auth login` first if `auth status` says false). Then
   the same on GamerBox for Vera.
 - Verify: the command prints `"status": "sent"`, the message arrives in the
   Gmail inbox, and it shows in Freemail's Sent for shawn@rodgers.dev.
+
+## Jev screening and the delivery hold (#PR)
+
+- When: after the Convex deploy
+- Commands:
+  - `cd services/convex && pnpm exec convex env list --prod | grep
+AI_CLASSIFICATION_MODEL`. If it names an OpenAI model, remove it
+    (`pnpm exec convex env remove --prod AI_CLASSIFICATION_MODEL`); it's
+    ignored now, and Jev (`typesafe/jev-1.14`) is the default.
+  - Send yourself an ordinary email from another account, then one that
+    looks like phishing (for example, subject "Your mailbox is full", body
+    "Sign in at http://mail-quota-upgrade.top to keep receiving mail").
+- Verify: the ordinary email appears in the inbox and notifies within a
+  few seconds, already in its clean view. The phishing one never appears in
+  the inbox or notifies, and shows in Spam. `pnpm exec convex data --prod
+messageClassifications --limit 5` shows `model: typesafe/jev-1.14` and a
+  `threat` on the new rows.

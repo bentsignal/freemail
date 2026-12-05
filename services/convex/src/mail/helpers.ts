@@ -244,7 +244,7 @@ export async function toAllMailThreadListItem(
     .order("desc")
     .take(ALL_MAIL_THREAD_SCAN);
   for (const message of messages) {
-    if (message.hiddenAt !== undefined) continue;
+    if (message.hiddenAt !== undefined || message.deliveryHold) continue;
     const listItem = await toMessageListItem(ctx, message, reads);
     if (!listItem) return null;
     if (

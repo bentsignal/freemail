@@ -1,8 +1,8 @@
-export const CLASSIFICATION_PROMPT_VERSION = "mail-screen-v5";
+export const CLASSIFICATION_PROMPT_VERSION = "mail-screen-v6";
 export const CLASSIFICATION_OUTPUT_SCHEMA_VERSION = "classification-v4";
 export const CLEAN_VIEW_PROMPT_VERSION = "clean-view-v3";
 export const CLEAN_VIEW_OUTPUT_SCHEMA_VERSION = "clean-view-v2";
-export const DEFAULT_CLASSIFICATION_MODEL = "gpt-5-nano";
+export const DEFAULT_CLASSIFICATION_MODEL = "typesafe/jev-1.14";
 export const DEFAULT_CLEAN_VIEW_MODEL = "gpt-5.6-luna";
 export const DEFAULT_EMBEDDING_MODEL = "text-embedding-3-small";
 export const EMBEDDING_DIMENSIONS = 512;
@@ -15,6 +15,8 @@ export type ClassificationCategory =
   | "newsletter"
   | "notification"
   | "noise";
+
+export type MailThreat = "safe" | "spam" | "scam" | "phishing";
 
 export type EmbeddingReason =
   | "focused"

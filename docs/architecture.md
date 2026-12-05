@@ -88,8 +88,10 @@ agent. Message bodies are untrusted input and the classifier has no tools.
 
 Deterministic signals run before the model: conversation direction, list and
 automated headers, action and transactional language, attachments, pin state,
-and manual overrides. The model returns versioned scalar importance, category,
-confidence, a short reason, and a summary.
+and manual overrides. The model (TypeSafe's Jev, a decision model) answers
+three questions: whether the mail is safe, spam, a scam, or phishing; its
+category; and its importance. Fresh mail is held out of the inbox until that
+screening and its clean view finish ([AI.md](../services/convex/AI.md#screening-and-the-delivery-hold)).
 
 The result records the content hash, prompt/schema/model versions, attempts,
 and timestamp. A mutation only accepts it if the source revision still matches.

@@ -4,7 +4,9 @@ New-mail notification deduplication remains keyed by message in
 `notificationDeliveries`. Sync policy stages a delivery before any Expo work
 begins; full, manual, reconciliation, backfill, and stale imports remain
 suppressed. Every fresh incoming inbox message advances to Expo delivery when
-the user's resolved notification preference is enabled. AI importance
+the user's resolved notification preference is enabled, once its delivery
+hold releases it (AI.md, "Screening and the delivery hold"); mail screened
+as spam is never notified. AI importance
 classification does not suppress a setting labeled `New mail`.
 
 Expo accepts at most 100 messages per request, so a delivery is split into
