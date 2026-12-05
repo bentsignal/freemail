@@ -57,7 +57,7 @@ from the CLI."` (run `auth login` first if `auth status` says false). Then
 - Verify: the command prints `"status": "sent"`, the message arrives in the
   Gmail inbox, and it shows in Freemail's Sent for shawn@rodgers.dev.
 
-## Jev screening and the delivery hold (#PR)
+## Jev screening and the delivery hold (#71)
 
 - When: after the Convex deploy
 - Commands:

@@ -88,7 +88,6 @@ import type * as embedding_storage from "../embedding/storage.js";
 import type * as embedding_validators from "../embedding/validators.js";
 import type * as functions from "../functions.js";
 import type * as http from "../http.js";
-import type * as jevProbe from "../jevProbe.js";
 import type * as limiter from "../limiter.js";
 import type * as mail_archive from "../mail/archive.js";
 import type * as mail_archiveMaintenance from "../mail/archiveMaintenance.js";
@@ -287,7 +286,6 @@ declare const fullApi: ApiFromModules<{
   "embedding/validators": typeof embedding_validators;
   functions: typeof functions;
   http: typeof http;
-  jevProbe: typeof jevProbe;
   limiter: typeof limiter;
   "mail/archive": typeof mail_archive;
   "mail/archiveMaintenance": typeof mail_archiveMaintenance;
