@@ -56,21 +56,3 @@ from the CLI."` (run `auth login` first if `auth status` says false). Then
   the same on GamerBox for Vera.
 - Verify: the command prints `"status": "sent"`, the message arrives in the
   Gmail inbox, and it shows in Freemail's Sent for shawn@rodgers.dev.
-
-## Bring back order mail an unsubscribe sent to Spam (#73)
-
-Unsubscribing from a store used to send all its list mail to Spam,
-order and shipping updates included (dbrand's "Your order is ready to
-ship"). The fix only applies to new mail; this rescreens what's already
-there.
-
-- When: after the Convex deploy
-- Commands: from `services/convex`, look up the owner ID
-  (`AUTH_ALLOWED_USER_ID` in `pnpm exec convex env list --prod`), then
-  `pnpm exec convex run --prod mailingLists/internal:rescreenSuppressedSpam
-'{"ownerId":"<owner ID>"}'`. It works through Spam ten messages every 20
-  seconds; let it finish (a few minutes).
-- Verify: dbrand's "Your order is ready to ship" (11 Dec) is back in the
-  inbox, dbrand's marketing is still in Spam, and the dbrand unsubscribe
-  is still on (`pnpm exec convex data --prod mailingListSuppressions`
-  shows no `disabledAt` for `robots@dbrand.com`).
