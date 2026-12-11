@@ -77,6 +77,28 @@ describe("mailing-list detection", () => {
     ).toBe(false);
   });
 
+  it("never suppresses an order update sent through the sender's mailing list", () => {
+    expect(
+      messageMatchesSuppression(newsletter, "transactional", {
+        listId: "weekly.updates.example",
+        senderAddress: "news@updates.example",
+      }),
+    ).toBe(false);
+    expect(
+      messageMatchesSuppression(newsletter, "transactional", {
+        senderAddress: "news@updates.example",
+      }),
+    ).toBe(false);
+  });
+
+  it("still suppresses the same sender's marketing", () => {
+    expect(
+      messageMatchesSuppression(newsletter, "newsletter", {
+        senderAddress: "news@updates.example",
+      }),
+    ).toBe(true);
+  });
+
   it("suppresses a sender again when classification identifies a headerless newsletter", () => {
     expect(
       messageMatchesSuppression(

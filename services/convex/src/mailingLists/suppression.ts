@@ -3,7 +3,14 @@ import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { CLASSIFICATION_OUTPUT_SCHEMA_VERSION } from "../classification/constants";
 import { reconcileEmbeddingSelection } from "../embedding/internal";
 import { getClassificationForMessage } from "../mail/helpers";
-import { getMailingListInfo, messageMatchesSuppression } from "./policy";
+import {
+  getMailingListInfo,
+  isProtectedFromSuppression,
+  messageMatchesSuppression,
+} from "./policy";
+
+export const MAILING_LIST_SUPPRESSION_PROMPT_VERSION =
+  "mailing-list-suppression-v1";
 
 type ReadCtx = Pick<QueryCtx, "db"> | Pick<MutationCtx, "db">;
 
@@ -12,6 +19,7 @@ export async function findMatchingSuppression(
   message: Doc<"messages">,
   category?: string,
 ) {
+  if (isProtectedFromSuppression(category)) return null;
   const info = getMailingListInfo(message, category);
   if (!info) return null;
   if (info.listId) {
@@ -62,7 +70,7 @@ export async function suppressMessageAsSpam(
     isSpam: true,
     shouldEmbed: false,
     source: "manual" as const,
-    promptVersion: "mailing-list-suppression-v1",
+    promptVersion: MAILING_LIST_SUPPRESSION_PROMPT_VERSION,
     outputSchemaVersion: CLASSIFICATION_OUTPUT_SCHEMA_VERSION,
     jobKey: `suppression:${suppressionId}:${message._id}`,
     inputHash: existing?.inputHash,

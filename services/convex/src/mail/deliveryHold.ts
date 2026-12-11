@@ -28,14 +28,12 @@ export function shouldHoldDelivery(args: {
   messageExists: boolean;
   direction: "incoming" | "outgoing";
   inInbox: boolean;
-  suppressed: boolean;
 }) {
   return (
     args.notifyNewMail &&
     !args.messageExists &&
     args.direction === "incoming" &&
-    args.inInbox &&
-    !args.suppressed
+    args.inInbox
   );
 }
 
