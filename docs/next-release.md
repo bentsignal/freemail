@@ -57,7 +57,7 @@ from the CLI."` (run `auth login` first if `auth status` says false). Then
 - Verify: the command prints `"status": "sent"`, the message arrives in the
   Gmail inbox, and it shows in Freemail's Sent for shawn@rodgers.dev.
 
-## Bring back order mail an unsubscribe sent to Spam (#PR)
+## Bring back order mail an unsubscribe sent to Spam (#73)
 
 Unsubscribing from a store used to send all its list mail to Spam,
 order and shipping updates included (dbrand's "Your order is ready to
