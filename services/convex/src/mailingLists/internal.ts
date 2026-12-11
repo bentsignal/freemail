@@ -2,10 +2,19 @@ import { paginationOptsValidator } from "convex/server";
 import { ConvexError, v } from "convex/values";
 
 import { internal } from "../_generated/api";
+import {
+  RECENT_BACKFILL_PAGE_DELAY_MS,
+  RECENT_BACKFILL_PAGE_SIZE,
+} from "../classification/backfill";
+import { CLASSIFICATION_PROMPT_VERSION } from "../classification/constants";
+import { queueClassificationForMessage } from "../classification/queue";
 import { internalMutation } from "../functions";
 import { getClassificationForMessage } from "../mail/helpers";
 import { getMailingListInfo, messageMatchesSuppression } from "./policy";
-import { suppressMessageAsSpam } from "./suppression";
+import {
+  MAILING_LIST_SUPPRESSION_PROMPT_VERSION,
+  suppressMessageAsSpam,
+} from "./suppression";
 import { vMailingListRemoteStatus } from "./validators";
 
 export const beginUnsubscribe = internalMutation({
@@ -195,5 +204,61 @@ export const completeRemoteAttempt = internalMutation({
       remoteError: args.error?.slice(0, 240),
       updatedAt: Date.now(),
     });
+  },
+});
+
+/**
+ * Screens inbox mail an unsubscribe sent to Spam again, so orders and
+ * receipts from unsubscribed senders come back while their marketing stays
+ * in Spam.
+ */
+export const rescreenSuppressedSpam = internalMutation({
+  args: {
+    ownerId: v.string(),
+    cursor: v.optional(v.union(v.string(), v.null())),
+    startedAt: v.optional(v.number()),
+  },
+  handler: async (ctx, args) => {
+    const startedAt = args.startedAt ?? Date.now();
+    const page = await ctx.db
+      .query("messageClassifications")
+      .withIndex("by_owner_spam_updated", (q) =>
+        q
+          .eq("ownerId", args.ownerId)
+          .eq("isSpam", true)
+          .lte("updatedAt", startedAt),
+      )
+      .paginate({
+        cursor: args.cursor ?? null,
+        numItems: RECENT_BACKFILL_PAGE_SIZE,
+      });
+
+    let queued = 0;
+    for (const classification of page.page) {
+      if (
+        classification.promptVersion !== MAILING_LIST_SUPPRESSION_PROMPT_VERSION
+      ) {
+        continue;
+      }
+      const message = await ctx.db.get(classification.messageId);
+      if (!message?.inInbox) continue;
+      const result = await queueClassificationForMessage(ctx, {
+        ownerId: args.ownerId,
+        messageId: message._id,
+        promptVersion: CLASSIFICATION_PROMPT_VERSION,
+        replaceManual: true,
+        generateCleanView: true,
+      });
+      queued += Number(result.queued);
+    }
+
+    if (!page.isDone) {
+      await ctx.scheduler.runAfter(
+        RECENT_BACKFILL_PAGE_DELAY_MS,
+        internal.mailingLists.internal.rescreenSuppressedSpam,
+        { ownerId: args.ownerId, cursor: page.continueCursor, startedAt },
+      );
+    }
+    return { done: page.isDone, queued, scanned: page.page.length };
   },
 });

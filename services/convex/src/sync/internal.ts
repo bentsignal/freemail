@@ -26,10 +26,7 @@ import {
   vMessageHeader,
   vSyncReason,
 } from "../mail/validators";
-import {
-  findMatchingSuppression,
-  suppressMessageAsSpam,
-} from "../mailingLists/suppression";
+import { findMatchingSuppression } from "../mailingLists/suppression";
 import { shouldNotifyForProviderMessage } from "../notifications/policy";
 import { toSentAttachments } from "../outbox/sent";
 import { providerEnv } from "../providers/env";
@@ -1253,39 +1250,39 @@ export async function writeProviderMessage(
     message.attachments,
     now,
   );
-  const storedMessage = await ctx.db.get(messageId);
-  const suppression =
-    inInbox && storedMessage
-      ? await findMatchingSuppression(ctx, storedMessage)
-      : null;
   if (
     shouldHoldDelivery({
       notifyNewMail: args.notifyNewMail,
       messageExists: existing !== null,
       direction: message.direction,
       inInbox,
-      suppressed: suppression !== null,
     })
   ) {
     await holdDelivery(ctx, messageId, now);
   }
-  if (suppression && storedMessage) {
-    await suppressMessageAsSpam(ctx, storedMessage, suppression._id, now);
-  } else if (inInbox) {
-    await queueClassificationForMessage(ctx, {
-      ownerId: args.ownerId,
-      messageId,
-      promptVersion: CLASSIFICATION_PROMPT_VERSION,
-      replaceManual: false,
-    });
-    if (
+  if (inInbox) {
+    // Mail from an unsubscribed sender waits for its category: marketing
+    // goes to Spam, while its orders and receipts still arrive.
+    const storedMessage = await ctx.db.get(messageId);
+    const fromSuppressedSender =
+      storedMessage !== null &&
+      (await findMatchingSuppression(ctx, storedMessage)) !== null;
+    const wantsCleanView =
       args.automaticCleanView !== false &&
       shouldRequestAutomaticCleanView({
         messageExists: existing !== null,
         direction: message.direction,
         inInbox,
-      })
-    ) {
+      });
+    await queueClassificationForMessage(ctx, {
+      ownerId: args.ownerId,
+      messageId,
+      promptVersion: CLASSIFICATION_PROMPT_VERSION,
+      replaceManual: false,
+      generateCleanView:
+        wantsCleanView && fromSuppressedSender ? true : undefined,
+    });
+    if (wantsCleanView && !fromSuppressedSender) {
       await queueCleanViewForMessage(ctx, {
         ownerId: args.ownerId,
         messageId,

@@ -42,11 +42,20 @@ export function getMailingListInfo(
   };
 }
 
+/**
+ * Unsubscribing stops a sender's marketing, never its orders, shipping,
+ * receipts, or account notices, which often come through the same list.
+ */
+export function isProtectedFromSuppression(category: string | undefined) {
+  return category === "transactional";
+}
+
 export function messageMatchesSuppression(
   message: MailingListMessage,
   category: string | undefined,
   suppression: { listId?: string; senderAddress: string },
 ) {
+  if (isProtectedFromSuppression(category)) return false;
   const info = getMailingListInfo(message, category);
   if (!info) return false;
   if (suppression.listId && info.listId === suppression.listId) return true;

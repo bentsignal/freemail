@@ -72,6 +72,12 @@ goes out. It's released when:
 
 Mail from full syncs, imports, and other backfills isn't held.
 
+Mail from a sender Shawn unsubscribed from (`mailingListSuppressions`) is
+screened like any other, and the suppression applies after Jev picks a
+category: marketing goes to Spam, while a `transactional` message (an
+order, shipment, receipt, or account notice) is delivered. Rescuing one
+from Spam doesn't turn the unsubscribe off.
+
 ## Classification lifecycle
 
 The `classification/internal:queue` boundary creates one job per message

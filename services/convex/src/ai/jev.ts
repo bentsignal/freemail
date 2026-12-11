@@ -25,8 +25,9 @@ const CATEGORY_CRITERIA = {
   action_required:
     "Asks the recipient to do something specific: reply, approve, pay, sign, or meet a deadline.",
   transactional:
-    "A receipt, order, shipment, booking, bill, account, or security notice about something the recipient did or owns.",
-  newsletter: "A newsletter, digest, or marketing email sent to a list.",
+    "A receipt, order, shipment, booking, bill, account, or security notice about something the recipient did or owns, even from a store that also sends marketing or with an unsubscribe link.",
+  newsletter:
+    "A newsletter, digest, or marketing email sent to a list. Not an update about the recipient's own order, booking, or account.",
   notification:
     "An automated alert or update from a service or app, with nothing to do.",
   noise: "Low-value automated mail or junk nobody needs to read.",
