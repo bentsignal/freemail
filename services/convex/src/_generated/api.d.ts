@@ -66,6 +66,7 @@ import type * as devSeed from "../devSeed.js";
 import type * as devSeedBulk from "../devSeedBulk.js";
 import type * as devSeedFixtures from "../devSeedFixtures.js";
 import type * as devSeedMailbox from "../devSeedMailbox.js";
+import type * as devSeedParties from "../devSeedParties.js";
 import type * as devSeedSent from "../devSeedSent.js";
 import type * as devSeedSentFixtures from "../devSeedSentFixtures.js";
 import type * as devSeedThreads from "../devSeedThreads.js";
@@ -266,6 +267,7 @@ declare const fullApi: ApiFromModules<{
   devSeedBulk: typeof devSeedBulk;
   devSeedFixtures: typeof devSeedFixtures;
   devSeedMailbox: typeof devSeedMailbox;
+  devSeedParties: typeof devSeedParties;
   devSeedSent: typeof devSeedSent;
   devSeedSentFixtures: typeof devSeedSentFixtures;
   devSeedThreads: typeof devSeedThreads;

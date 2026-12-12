@@ -107,6 +107,7 @@ function toMailMessage(item: ThreadMessage) {
     attachments: item.attachments.map(toMailAttachment),
     body: toParagraphs(item.content?.plainText, item.snippet),
     ...toCleanView(item.cleanView),
+    category: item.classification?.category,
     cc: item.cc.map((address) => ({
       address: address.address,
       name: getAddressName(address),
@@ -115,6 +116,7 @@ function toMailMessage(item: ThreadMessage) {
       address: item.from.address,
       name: getAddressName(item.from),
     },
+    direction: item.direction,
     id: item._id,
     internetMessageId: item.internetMessageId,
     isSpam: item.classification?.isSpam,
@@ -138,6 +140,7 @@ function toCleanView(cleanView: ThreadMessage["cleanView"]) {
     cleanCode: cleanView?.code,
     cleanError: cleanView?.error,
     cleanStatus: cleanView?.status,
+    summaryBody: cleanView?.summaryMarkdown,
   };
 }
 

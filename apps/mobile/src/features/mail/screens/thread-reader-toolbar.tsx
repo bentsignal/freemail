@@ -9,6 +9,11 @@ export interface CleanViewMenuAction {
   onPress: () => void;
 }
 
+export interface SourceMenuAction {
+  isShowingSource: boolean;
+  onPress: () => void;
+}
+
 function ignore() {
   return undefined;
 }
@@ -38,6 +43,23 @@ export function ThreadReaderLoadingToolbar({
   );
 }
 
+interface ThreadReaderToolbarProps {
+  canMoveToInbox: boolean;
+  cleanViewAction?: CleanViewMenuAction;
+  isPinned: boolean;
+  mailbox: MobileMailbox;
+  onArchive: () => void;
+  onDelete: () => void;
+  onMoveToInbox: () => void;
+  onPin: () => void;
+  onReply: () => void;
+  onRestore: () => void;
+  onUnsubscribe: () => void;
+  sourceAction?: SourceMenuAction;
+  title: string;
+  unsubscribeName?: string;
+}
+
 export function ThreadReaderToolbar({
   canMoveToInbox,
   cleanViewAction,
@@ -50,24 +72,12 @@ export function ThreadReaderToolbar({
   onReply,
   onRestore,
   onUnsubscribe,
+  sourceAction,
   title,
   unsubscribeName,
-}: {
-  canMoveToInbox: boolean;
-  cleanViewAction?: CleanViewMenuAction;
-  isPinned: boolean;
-  mailbox: MobileMailbox;
-  onArchive: () => void;
-  onDelete: () => void;
-  onMoveToInbox: () => void;
-  onPin: () => void;
-  onReply: () => void;
-  onRestore: () => void;
-  onUnsubscribe: () => void;
-  title: string;
-  unsubscribeName?: string;
-}) {
+}: ThreadReaderToolbarProps) {
   const destructive = useColor("destructive");
+  const viewMenu = getViewMenu(cleanViewAction, sourceAction);
   const isInbox = mailbox === "inbox";
   const isArchive = mailbox === "archive";
   const pinLabel = isPinned ? "Unpin" : "Pin";
@@ -77,12 +87,19 @@ export function ThreadReaderToolbar({
       <Stack.Toolbar placement="right">
         <Stack.Toolbar.Menu accessibilityLabel="More" icon="ellipsis">
           <Stack.Toolbar.MenuAction
-            disabled={cleanViewAction?.disabled}
-            hidden={!cleanViewAction}
+            disabled={viewMenu.clean.disabled}
+            hidden={viewMenu.clean.hidden}
             icon="sparkles"
-            onPress={() => cleanViewAction?.onPress()}
+            onPress={viewMenu.clean.onPress}
           >
-            {cleanViewAction?.label ?? ""}
+            {viewMenu.clean.label}
+          </Stack.Toolbar.MenuAction>
+          <Stack.Toolbar.MenuAction
+            hidden={viewMenu.source.hidden}
+            icon="chevron.left.forwardslash.chevron.right"
+            onPress={viewMenu.source.onPress}
+          >
+            {viewMenu.source.label}
           </Stack.Toolbar.MenuAction>
           <Stack.Toolbar.MenuAction
             hidden={!isInbox}
@@ -133,4 +150,31 @@ export function ThreadReaderToolbar({
       </Stack.Toolbar>
     </>
   );
+}
+
+function getViewMenu(
+  cleanViewAction: CleanViewMenuAction | undefined,
+  sourceAction: SourceMenuAction | undefined,
+) {
+  return {
+    clean: getCleanViewMenuItem(cleanViewAction),
+    source: getSourceMenuItem(sourceAction),
+  };
+}
+
+function getCleanViewMenuItem(action: CleanViewMenuAction | undefined) {
+  return {
+    disabled: action?.disabled ?? true,
+    hidden: !action,
+    label: action?.label ?? "",
+    onPress: action?.onPress ?? ignore,
+  };
+}
+
+function getSourceMenuItem(action: SourceMenuAction | undefined) {
+  return {
+    hidden: !action,
+    label: action?.isShowingSource ? "Hide Source" : "View Source",
+    onPress: action?.onPress ?? ignore,
+  };
 }

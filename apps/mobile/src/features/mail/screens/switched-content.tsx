@@ -9,9 +9,10 @@ const ORIGINAL_READY_FALLBACK_MS = 1_500;
 
 type OriginalStage = "unmounted" | "loading" | "ready";
 
-// The original mounts hidden once it is first chosen and shows when it has
-// laid out. After that both views stay mounted, one behind the other, so
-// switching never creates or tears down a web view.
+// The original mounts hidden once it is first chosen (right away when the
+// reader opens on it) and shows when it has laid out. After that both views
+// stay mounted, one behind the other, so switching never creates or tears
+// down a web view.
 export function SwitchedContent({
   clean,
   renderOriginal,
@@ -21,7 +22,9 @@ export function SwitchedContent({
   renderOriginal: (onReady: () => void) => ReactNode;
   viewMode: MessageViewMode;
 }) {
-  const [stage, setStage] = useState<OriginalStage>("unmounted");
+  const [stage, setStage] = useState<OriginalStage>(
+    viewMode === "original" ? "loading" : "unmounted",
+  );
   // eslint-disable-next-line no-restricted-syntax -- Creating a web view blocks the UI thread, so it waits until the segmented control has finished animating, and shows anyway if it never reports its layout.
   useEffect(() => {
     if (viewMode !== "original" || stage === "ready") return;

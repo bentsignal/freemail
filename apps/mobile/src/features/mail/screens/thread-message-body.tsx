@@ -1,11 +1,16 @@
 import type { LayoutChangeEvent } from "react-native";
 import { useEffect, useState } from "react";
-import { Text, View } from "react-native";
+import { View } from "react-native";
 import { WebView } from "@expo/dom-webview";
 import { useAction } from "convex/react";
 
-import type { MailAttachment, MailMessage } from "@freemail/features/mail";
+import type {
+  MailAttachment,
+  MailMessage,
+  MailReaderView,
+} from "@freemail/features/mail";
 import { api } from "@freemail/convex/api";
+import { getReaderText } from "@freemail/features/mail";
 
 import { MobileEmailBody } from "../components/mobile-email-body";
 import { toConvexId } from "../lib/convex-id";
@@ -19,7 +24,8 @@ import { MessageHeader } from "./message-header";
 import { MessageSource } from "./message-source";
 import { SwitchedContent } from "./switched-content";
 
-export type MessageViewMode = "clean" | "original" | "source";
+export type MessageViewMode = MailReaderView;
+type TextViewMode = Exclude<MessageViewMode, "source">;
 
 export function ThreadMessageBody({
   message,
@@ -64,7 +70,7 @@ function MessageContent({
   }
   return (
     <SwitchedContent
-      clean={<ReadableBody message={message} viewMode="clean" />}
+      clean={<ReadableBody message={message} viewMode={viewMode} />}
       renderOriginal={(onReady) => (
         <OriginalHtml
           attachments={message.attachments}
@@ -82,31 +88,17 @@ function ReadableBody({
   viewMode,
 }: {
   message: MailMessage;
-  viewMode: MessageViewMode;
+  viewMode: TextViewMode;
 }) {
+  const readable = getReadableBody(message, viewMode);
   return (
     <View className="gap-3">
-      <OriginalUnavailableNotice viewMode={viewMode} />
       <MobileEmailBody
-        markdown={viewMode === "clean"}
+        markdown={readable.markdown}
         messageId={message.id}
-        source={getReadableBody(message, viewMode)}
+        source={readable.text}
       />
     </View>
-  );
-}
-
-function OriginalUnavailableNotice({
-  viewMode,
-}: {
-  viewMode: MessageViewMode;
-}) {
-  if (viewMode !== "original") return null;
-  return (
-    <Text className="text-muted-foreground text-[13px] leading-[18px]">
-      Original HTML is not available for this older message. Showing its
-      extracted text.
-    </Text>
   );
 }
 
@@ -212,17 +204,17 @@ function getUsableOriginalHtml(html: string | undefined) {
   return normalized;
 }
 
-function getReadableBody(message: MailMessage, viewMode: MessageViewMode) {
-  const cleanBody = message.cleanedBody?.trim();
-  if (
-    viewMode === "clean" &&
-    cleanBody &&
-    cleanBody !== "undefined" &&
-    cleanBody !== "null"
-  ) {
-    return cleanBody;
-  }
-  return message.body.filter(
+function getReadableBody(message: MailMessage, viewMode: TextViewMode) {
+  const body = message.body.filter(
     (line) => line.trim() !== "undefined" && line.trim() !== "null",
+  );
+  if (viewMode === "original") return { markdown: false, text: body };
+  return getReaderText(
+    {
+      cleanedMarkdown: message.cleanedBody,
+      plainText: body,
+      summaryMarkdown: message.summaryBody,
+    },
+    viewMode,
   );
 }

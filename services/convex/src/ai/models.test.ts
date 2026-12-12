@@ -160,7 +160,7 @@ describe("clean view model output", () => {
       }),
     ).toMatchObject({
       model: "openai/gpt-6-luna",
-      max_output_tokens: 2_000,
+      max_output_tokens: 4_000,
       reasoning: { effort: "none" },
     });
   });
@@ -169,15 +169,19 @@ describe("clean view model output", () => {
     expect(
       parseCleanView(
         JSON.stringify({
-          schemaVersion: "clean-view-v2",
+          schemaVersion: "clean-view-v3",
           summary: "Your package is ready for pickup.",
-          cleanedMarkdown: "Pick it up from the lobby locker by Friday.",
+          cleanedMarkdown:
+            "Your package is in locker 12. Use code 482913 to open it by Friday.",
+          summaryMarkdown: "Pick it up from the lobby locker by Friday.",
           code: { label: "Pickup code", value: "482913" },
         }),
       ),
     ).toMatchObject({
       summary: "Your package is ready for pickup.",
-      cleanedMarkdown: "Pick it up from the lobby locker by Friday.",
+      cleanedMarkdown:
+        "Your package is in locker 12. Use code 482913 to open it by Friday.",
+      summaryMarkdown: "Pick it up from the lobby locker by Friday.",
       code: { label: "Pickup code", value: "482913" },
     });
   });
@@ -186,22 +190,37 @@ describe("clean view model output", () => {
     expect(
       parseCleanView(
         JSON.stringify({
-          schemaVersion: "clean-view-v2",
+          schemaVersion: "clean-view-v3",
           summary: "Review and reply before Friday.",
-          cleanedMarkdown: "The proposal needs your approval by Friday.",
+          cleanedMarkdown: "Hi Alex, could you approve the proposal by Friday?",
+          summaryMarkdown: "The proposal needs your approval by Friday.",
           code: null,
         }),
       ),
     ).toHaveProperty("code", null);
   });
 
+  it("rejects a clean view without its summary", () => {
+    expect(() =>
+      parseCleanView(
+        JSON.stringify({
+          schemaVersion: "clean-view-v3",
+          summary: "Your package shipped.",
+          cleanedMarkdown: "It arrives Friday.",
+          code: null,
+        }),
+      ),
+    ).toThrow("Model returned an invalid clean view");
+  });
+
   it("rejects ambiguous or incomplete code output", () => {
     expect(() =>
       parseCleanView(
         JSON.stringify({
-          schemaVersion: "clean-view-v2",
+          schemaVersion: "clean-view-v3",
           summary: "Your package shipped.",
           cleanedMarkdown: "It arrives Friday.",
+          summaryMarkdown: "It arrives Friday.",
           code: { label: "Tracking number" },
         }),
       ),

@@ -40,7 +40,9 @@ export interface MailMessage {
   };
   cleanError?: string;
   cleanStatus?: "pending" | "running" | "ready" | "failed";
+  category?: string;
   cc: MailAddress[];
+  direction?: "incoming" | "outgoing";
   from: MailAddress;
   id: string;
   internetMessageId?: string;
@@ -52,6 +54,7 @@ export interface MailMessage {
   originalHtml?: string;
   replyTo?: MailAddress[];
   sentAt: string;
+  summaryBody?: string;
   to: MailAddress[];
 }
 

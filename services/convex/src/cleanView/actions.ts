@@ -27,6 +27,7 @@ export const run = internalAction({
         ...args,
         summary: result.summary,
         cleanedMarkdown: result.cleanedMarkdown,
+        summaryMarkdown: result.summaryMarkdown,
         code: result.code ?? undefined,
         model: configuredCleanViewModel(),
       });

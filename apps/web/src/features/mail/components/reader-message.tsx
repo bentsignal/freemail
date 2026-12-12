@@ -1,7 +1,12 @@
 import { useRef, useState } from "react";
 
-import type { EmailTextBlock, EmailTextInline } from "@freemail/features/mail";
+import type {
+  EmailTextBlock,
+  EmailTextInline,
+  MailReaderView,
+} from "@freemail/features/mail";
 import {
+  getReaderText,
   parseEmailText,
   prepareEmailHtmlForDisplay,
 } from "@freemail/features/mail";
@@ -11,7 +16,7 @@ import { formatFullDate, getInitials } from "../format";
 import { ReaderAttachments } from "./reader-attachments";
 import { ReaderMessageSource } from "./reader-message-source";
 
-export type ReaderViewMode = "clean" | "original" | "source";
+export type ReaderViewMode = MailReaderView;
 
 export function ReaderMessage({
   message,
@@ -77,25 +82,9 @@ function ReaderMessageContent({
       <OriginalHtml html={html} title={`Original email from ${senderName}`} />
     );
   }
-  const body = parseEmailText(getReaderBody(message, viewMode), {
-    markdown: viewMode === "clean",
-  });
-  return (
-    <>
-      <OriginalUnavailableNotice viewMode={viewMode} />
-      <EmailMessageBody blocks={body} messageId={message._id} />
-    </>
-  );
-}
-
-function OriginalUnavailableNotice({ viewMode }: { viewMode: ReaderViewMode }) {
-  if (viewMode !== "original") return null;
-  return (
-    <p className="mail-label font-sans text-xs">
-      Original HTML is not available for this older message. Showing its
-      extracted text.
-    </p>
-  );
+  const readable = getReaderBody(message, viewMode);
+  const body = parseEmailText(readable.text, { markdown: readable.markdown });
+  return <EmailMessageBody blocks={body} messageId={message._id} />;
 }
 
 function OriginalHtml({ html, title }: { html: string; title: string }) {
@@ -246,10 +235,19 @@ function readableBody(value: string | undefined, fallback: string) {
   return body;
 }
 
-function getReaderBody(message: ThreadMessageDetail, viewMode: ReaderViewMode) {
-  const source =
-    viewMode === "clean"
-      ? (message.cleanView?.cleanedMarkdown ?? message.content?.plainText)
-      : message.content?.plainText;
-  return readableBody(source, message.snippet);
+function getReaderBody(
+  message: ThreadMessageDetail,
+  viewMode: "clean" | "summary" | "original",
+) {
+  const plainText = readableBody(message.content?.plainText, message.snippet);
+  if (viewMode === "original") return { markdown: false, text: plainText };
+  const readable = getReaderText(
+    {
+      cleanedMarkdown: message.cleanView?.cleanedMarkdown,
+      plainText,
+      summaryMarkdown: message.cleanView?.summaryMarkdown,
+    },
+    viewMode,
+  );
+  return { ...readable, text: readable.text ?? plainText };
 }

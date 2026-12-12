@@ -2,8 +2,14 @@ import type { Id } from "./_generated/dataModel";
 import type { MutationCtx } from "./_generated/server";
 import type { DemoMessage } from "./devSeedFixtures";
 
-export function isDemoInboxMessage(fixture: Pick<DemoMessage, "placement">) {
-  return fixture.placement !== "archive" && fixture.placement !== "folder";
+export function isDemoInboxMessage(
+  fixture: Pick<DemoMessage, "placement" | "sent">,
+) {
+  return (
+    !fixture.sent &&
+    fixture.placement !== "archive" &&
+    fixture.placement !== "folder"
+  );
 }
 
 export async function ensureDemoThread({
