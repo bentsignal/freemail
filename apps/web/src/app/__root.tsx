@@ -21,6 +21,7 @@ import type { RouterContext } from "~/router";
 import appStyles from "~/app/styles.css?url";
 import { env } from "~/env";
 import { getAuth } from "~/features/auth/lib/auth.functions";
+import { tokenSecondsLeft } from "~/features/auth/lib/token-lifetime";
 import { AuthStore } from "~/features/auth/store";
 import { ThemeStore } from "~/features/theme/store";
 import { getTheme, getThemePalette } from "~/features/theme/utils";
@@ -34,9 +35,9 @@ const getAppearanceFromCookie = createServerFn({ method: "GET" }).handler(
   },
 );
 
-async function getAuthToken() {
+async function getAuthToken({ forceRefresh = false } = {}) {
   try {
-    return (await getAuth()) ?? null;
+    return await getAuth({ data: { forceRefresh } });
   } catch (error) {
     if (env.VITE_NODE_ENV === "development") return null;
     throw error;
@@ -90,8 +91,17 @@ export const Route = createRootRouteWithContext<RouterContext>()({
     const [token, appearance] = await Promise.all([
       context.queryClient.fetchQuery({
         queryKey: ["auth-token"],
-        queryFn: getAuthToken,
-        staleTime: convert(10, "minutes", "to ms"),
+        queryFn: () => getAuthToken(),
+        // Loaders query with this token, so it goes stale a minute before
+        // it expires.
+        staleTime: ({ state }) =>
+          state.data
+            ? convert(
+                Math.max(0, tokenSecondsLeft(state.data) - 60),
+                "seconds",
+                "to ms",
+              )
+            : convert(10, "minutes", "to ms"),
         gcTime: Infinity,
       }),
       context.queryClient.fetchQuery({
@@ -190,7 +200,9 @@ function ServerTokenConvexProvider({
             if (token && !forceRefreshToken) return token;
             let refresh = pendingToken.current;
             if (!refresh) {
-              refresh = getAuthToken().finally(() => {
+              refresh = getAuthToken({
+                forceRefresh: forceRefreshToken,
+              }).finally(() => {
                 pendingToken.current = undefined;
               });
               pendingToken.current = refresh;

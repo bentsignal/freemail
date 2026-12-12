@@ -200,6 +200,7 @@ import type * as transactionalMail_http from "../transactionalMail/http.js";
 import type * as transactionalMail_send from "../transactionalMail/send.js";
 import type * as urls from "../urls.js";
 import type * as utils from "../utils.js";
+import type * as webWarmup from "../webWarmup.js";
 
 import type {
   ApiFromModules,
@@ -400,6 +401,7 @@ declare const fullApi: ApiFromModules<{
   "transactionalMail/send": typeof transactionalMail_send;
   urls: typeof urls;
   utils: typeof utils;
+  webWarmup: typeof webWarmup;
 }>;
 
 /**

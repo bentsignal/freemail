@@ -26,7 +26,11 @@ export function getRouter() {
     // query the page has open.
     initialAuthTokenReuse: true,
   });
-  const convexQueryClient = new ConvexQueryClient(convex);
+  // The server's queries go out together instead of after a request for a
+  // shared timestamp; the page's queries don't need to agree on one.
+  const convexQueryClient = new ConvexQueryClient(convex, {
+    dangerouslyUseInconsistentQueriesDuringSSR: true,
+  });
   const queryClient = new QueryClient({
     defaultOptions: {
       queries: {

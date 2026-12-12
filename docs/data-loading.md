@@ -151,3 +151,51 @@ new message.
   the thread would make a row one read instead of three.
 - **The unread count reads every unread thread.** A count kept per
   account would make it one read.
+
+## The website
+
+mail.rodgers.dev renders every page on the server (a Vercel function in
+`iad1`, next to Convex in us-east-1), with the inbox's data in the HTML, so
+nothing moves once it draws. The browser shows nothing until that HTML
+arrives, so a page load is as slow as the server's slowest path:
+
+1. **The Vercel function starts** if it has been idle (Fluid compute keeps
+   it a few minutes). A cold start added about 800 ms to the sign-in
+   page's first byte after ten idle minutes.
+2. **A Convex token for the request.** The session cookie can't call Convex
+   itself, so the server asks the auth HTTP action
+   (`/api/auth/convex/token`) for a JWT. That action loads the whole auth
+   bundle: 130–200 ms warm, about 500 ms after five idle minutes.
+3. **The page's queries**: `accounts:list`, `getUnreadCounts`, and the
+   inbox's first page (`apps/web/src/app/_authed.tsx`), 50–100 ms each.
+
+What keeps each step short:
+
+- **The token is reused from a cookie.** The Convex auth plugin sets
+  `__Secure-better-auth.convex_jwt` (the token, HttpOnly, for its
+  15-minute life) at sign-in and clears it at sign-out. The server uses it
+  while it has two minutes left (`getConvexToken`,
+  `features/auth/lib/auth.server.ts`) and otherwise fetches a new one and
+  sets the cookie. An open tab renews its token before it expires through
+  the same function, so while Freemail is open somewhere the cookie stays
+  fresh and a reload skips step 2. The client's cached token goes stale a
+  minute before it expires, as loaders query with it.
+- **The queries go out together.** `ConvexQueryClient` runs with
+  `dangerouslyUseInconsistentQueriesDuringSSR`: without it each server
+  query waited for a request for a shared timestamp first.
+- **A cron keeps it warm.** Production loads `https://mail.rodgers.dev/login`
+  every three minutes (`webWarmup.ts`). Rendering it keeps the Vercel
+  function running and asks the auth HTTP action for a token, which keeps
+  the auth bundle loaded. Other deployments skip it.
+
+Local production build against an isolated backend (`vite build`, then
+`node .output/server/index.mjs`), first byte for a signed-in `/`:
+
+|                                 | Before     | After                    |
+| ------------------------------- | ---------- | ------------------------ |
+| Warm, token cookie fresh        | 240–300 ms | 66–116 ms                |
+| Warm, no token cookie           | 240–300 ms | 190–250 ms (sets it)     |
+| Serial requests before the HTML | 3          | 1 (2 without the cookie) |
+
+The browser paints 30–50 ms after the first byte either way; the 330 KB of
+JavaScript (gzipped) is cached by hash and doesn't hold up the first paint.
