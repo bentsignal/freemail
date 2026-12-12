@@ -21,6 +21,7 @@ export interface DemoAttachment {
 
 export interface DemoCleanView {
   markdown: string;
+  summaryMarkdown?: string;
   code?: { label: string; value: string };
 }
 
@@ -49,6 +50,8 @@ export interface DemoMessage {
   placement?: "archive" | "folder" | "spam";
   labels?: string[];
   recipientName?: string;
+  /** Sent by the owner to `from`, as a reply in a conversation. */
+  sent?: boolean;
 }
 
 export const DEMO_ACCOUNTS = [

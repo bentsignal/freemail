@@ -64,6 +64,8 @@ type Seed = Pick<
   html?: string;
   cleanView?: DemoCleanView;
   thread?: string;
+  /** Alex sent this to `from`. */
+  sent?: true;
 };
 
 const NEWSLETTER_HTML = [
@@ -94,6 +96,9 @@ const PASSWORD_RESET_HTML = [
   '<p>This code expires in 2 hours. If it has expired, you can <a href="https://example.com/forgot-password" target="_blank">request a new one</a>.</p>',
   "</td></tr></table>",
 ].join("");
+
+const PRIYA_FIRST =
+  "We're thinking the new ramen place on 5th. 7:30 work for you? Jordan's coming too.";
 
 const SEEDS = [
   {
@@ -161,6 +166,8 @@ const SEEDS = [
     html: NEWSLETTER_HTML,
     cleanView: {
       markdown:
+        "Fall color is peaking along the ridge. We picked five hikes for every pace, from a flat lakeside loop to a full-day summit.\n\n[Ridge Loop, 4.2 miles](https://example.com/trails/ridge-loop) is the pick for families.\n\n[Summit Trail, 9.8 miles](https://example.com/trails/summit) rewards an early start.\n\n[See all five trails](https://example.com/trails)",
+      summaryMarkdown:
         "Five fall hikes picked for this weekend, from a flat lakeside loop to a full-day summit.\n\n- **Ridge Loop**, 4.2 miles, good for families\n- **Summit Trail**, 9.8 miles, start early\n\n[See all five trails](https://example.com/trails)",
     },
   },
@@ -176,6 +183,8 @@ const SEEDS = [
     html: PASSWORD_RESET_HTML,
     cleanView: {
       markdown:
+        "A password reset was requested for your Skyline account.\n\nClick the button to reset your password, or enter the code below on the password reset page. It expires in 2 hours. If it has expired, [request a new one](https://example.com/forgot-password).",
+      summaryMarkdown:
         "A password reset was requested for your Skyline account. The code expires in 2 hours. If you didn't ask for it, ignore this email.",
       code: { label: "Password reset code", value: PASSWORD_RESET_CODE },
     },
@@ -192,6 +201,8 @@ const SEEDS = [
     html: '<div style="font-family:-apple-system,Helvetica,sans-serif;padding:16px"><p>Use this code to finish signing in to Lumen:</p><p style="font-size:30px;letter-spacing:6px;font-weight:700">482913</p><p>It expires in 10 minutes. If you didn\'t try to sign in, <a href="https://example.com/security" target="_blank">secure your account</a>.</p></div>',
     cleanView: {
       markdown:
+        "Use this code to finish signing in to Lumen. It expires in 10 minutes. If you didn't try to sign in, [secure your account](https://example.com/security).",
+      summaryMarkdown:
         "A sign-in code for Lumen. It expires in 10 minutes. If you didn't try to sign in, you can ignore it.",
       code: { label: "Sign-in code", value: "482913" },
     },
@@ -218,9 +229,41 @@ const SEEDS = [
     subject: "Dinner Thursday?",
     snippet: "We're thinking the new ramen place on 5th. 7:30 work for you?",
     category: "personal",
+    hoursAgo: 6,
+    thread: "dinner",
+    body: `Hi Alex,\n\n${PRIYA_FIRST}\n\nPriya\n\n--\nPriya Patel\nSent from my iPhone`,
+    cleanView: {
+      markdown: `Hi Alex,\n\n${PRIYA_FIRST}\n\nPriya`,
+      summaryMarkdown:
+        "Priya suggests the new ramen place on 5th, Thursday at 7:30, with Jordan.",
+    },
+  },
+  {
+    account: "gmail",
+    from: ["Priya Patel", "priya@example.org"],
+    subject: "Re: Dinner Thursday?",
+    snippet: "Sounds great. Could we make it 8?",
+    category: "personal",
+    hoursAgo: 4,
+    thread: "dinner",
+    sent: true,
+    body: `Sounds great. Could we make it 8? I'm at the climbing gym until 7:15.\n\nAlex\n\nOn Thu, Priya Patel <priya@example.org> wrote:\n> Hi Alex,\n>\n> ${PRIYA_FIRST}\n>\n> Priya`,
+  },
+  {
+    account: "gmail",
+    from: ["Priya Patel", "priya@example.org"],
+    subject: "Re: Dinner Thursday?",
+    snippet: "8 is perfect. I'll book a table for three under Patel.",
+    category: "personal",
     hoursAgo: 2,
     unread: true,
     thread: "dinner",
+    body: "8 is perfect. I'll book a table for three under Patel.\n\nPriya\n\n--\nPriya Patel\nSent from my iPhone\n\nOn Thu, Alex Rivera <alex.rivera@example.com> wrote:\n> Sounds great. Could we make it 8? I'm at the climbing gym until 7:15.",
+    cleanView: {
+      markdown:
+        "8 is perfect. I'll book a table for three under Patel.\n\nPriya",
+      summaryMarkdown: "Priya will book a table for three at 8.",
+    },
   },
   {
     account: "microsoft",
@@ -649,6 +692,7 @@ export function isolatedMailbox(now: number) {
       ...(seed.cleanView ? { cleanView: seed.cleanView } : {}),
       receivedAt: Math.round(now - seed.hoursAgo * 60 * 60 * 1000),
       isRead: seed.unread !== true,
+      ...(seed.sent ? { sent: true } : {}),
       isPinned: seed.pinned === true,
       category: seed.category,
       importance: seed.category === "noise" ? 0.05 : 0.5,

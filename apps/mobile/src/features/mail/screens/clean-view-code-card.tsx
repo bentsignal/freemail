@@ -19,7 +19,7 @@ export function CleanViewCodeCard({
   const [copied, setCopied] = useState(false);
   const resetTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const foreground = useColor("foreground");
-  if (viewMode !== "clean" || !code) return null;
+  if ((viewMode !== "clean" && viewMode !== "summary") || !code) return null;
   const codeValue = code.value;
   const copyLabel = copied ? "Copied" : "Copy";
 

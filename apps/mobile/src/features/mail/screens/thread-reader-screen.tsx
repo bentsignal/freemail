@@ -13,7 +13,6 @@ import {
 } from "@freemail/features/mail";
 
 import type { MobileMailbox } from "../store";
-import type { MessageViewMode } from "./thread-message-body";
 import type { CleanViewMenuAction } from "./thread-reader-toolbar";
 import { ContentReveal } from "~/components/content-reveal";
 import { PostalPaperBackground } from "~/features/theme/postal-surface";
@@ -35,6 +34,7 @@ import {
 } from "./thread-reader-toolbar";
 import { useJumpToMessage } from "./use-jump-to-message";
 import { useMoveToInbox } from "./use-move-to-inbox";
+import { useReaderViewMode } from "./use-reader-view-mode";
 import { useThreadReaderActions } from "./use-thread-reader-actions";
 
 type ThreadQueryResult =
@@ -172,7 +172,7 @@ function ThreadReader({
   const router = useRouter();
   const moveToInbox = useMoveToInbox();
   const jump = useJumpToMessage();
-  const [viewMode, setViewMode] = useState<MessageViewMode>("clean");
+  const readerView = useReaderViewMode(thread.messages);
   const actions = useThreadReaderActions(thread, onPermanentDeleteStart);
   const activeMessage = getActiveMessage(thread, targetMessageId);
   const cleanViewAction = useCleanViewAction(activeMessage);
@@ -210,6 +210,7 @@ function ThreadReader({
         onReply={reply}
         onRestore={() => void actions.restore()}
         onUnsubscribe={() => actions.confirmUnsubscribe(activeMessage)}
+        sourceAction={readerView.sourceAction}
         unsubscribeName={activeMessage?.mailingList?.displayName}
       />
       <PostalPaperBackground>
@@ -226,12 +227,12 @@ function ThreadReader({
           </Text>
           <MessageViewToolbar
             message={activeMessage}
-            onChange={setViewMode}
-            value={viewMode}
+            onChange={readerView.changeViewMode}
+            value={readerView.viewMode}
           />
           <CleanViewCodeCard
             code={activeMessage?.cleanCode}
-            viewMode={viewMode}
+            viewMode={readerView.viewMode}
           />
           {/* react-doctor-disable-next-line react-doctor/rn-no-scrollview-mapped-list -- A thread's messages stay mounted: virtualizing would tear down and reload each message's web view (and its remote images) on scroll, and the jump to a linked message needs every message laid out. */}
           {thread.messages.map((message, index) => (
@@ -239,7 +240,7 @@ function ThreadReader({
               key={message.id}
               message={message}
               showSeparator={index > 0}
-              viewMode={viewMode}
+              viewMode={readerView.viewMode}
               onLayout={
                 index > 0 && message.id === targetMessageId
                   ? jump.onMessageLayout

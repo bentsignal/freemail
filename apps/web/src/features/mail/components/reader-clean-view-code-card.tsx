@@ -12,7 +12,7 @@ export function CleanViewCodeCard({
   viewMode: ReaderViewMode;
 }) {
   const [copied, setCopied] = useState(false);
-  if (viewMode !== "clean" || !code) return null;
+  if ((viewMode !== "clean" && viewMode !== "summary") || !code) return null;
   const codeValue = code.value;
 
   async function copyCode() {

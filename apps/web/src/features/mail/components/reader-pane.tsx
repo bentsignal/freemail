@@ -1,11 +1,19 @@
 import { useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useMutation } from "convex/react";
-import { Braces, Code2, LoaderCircle, RefreshCw, Sparkles } from "lucide-react";
+import {
+  AlignLeft,
+  Braces,
+  Code2,
+  LoaderCircle,
+  RefreshCw,
+  Sparkles,
+} from "lucide-react";
 
 import { api } from "@freemail/convex/api";
 import {
   canMoveMailThreadToInbox,
+  getDefaultReaderView,
   getMailThreadPlacement,
 } from "@freemail/features/mail";
 import { cn } from "@freemail/std/cn";
@@ -108,6 +116,7 @@ function ReaderContent() {
         unsubscribe={unsubscribe}
       />
       <ReaderArticle
+        key={selectedThread._id}
         replyToSelectedThread={replyToSelectedThread}
         selectedMessage={selectedMessage}
         selectedThread={selectedThread}
@@ -125,7 +134,14 @@ function ReaderArticle({
   selectedMessage: ThreadMessageDetail | undefined;
   selectedThread: MailThreadDetail;
 }) {
-  const [viewMode, setViewMode] = useState<ReaderViewMode>("clean");
+  const [viewMode, setViewMode] = useState<ReaderViewMode>(() =>
+    getDefaultReaderView(
+      selectedThread.messages.map((message) => ({
+        category: message.classification?.category,
+        direction: message.direction,
+      })),
+    ),
+  );
   return (
     <div className="mail-scrollbar min-h-0 flex-1 overflow-y-auto">
       <article className="relative z-[1] mx-auto w-full max-w-[840px] px-6 pt-8 pb-28 sm:px-10 sm:pt-10 xl:px-12 xl:pt-12">
@@ -175,10 +191,16 @@ function ReaderViewSwitch({
       role="group"
     >
       <ReaderViewButton
-        icon={Sparkles}
+        icon={AlignLeft}
         label="Clean"
         onClick={() => onChange("clean")}
         selected={value === "clean"}
+      />
+      <ReaderViewButton
+        icon={Sparkles}
+        label="Summary"
+        onClick={() => onChange("summary")}
+        selected={value === "summary"}
       />
       <ReaderViewButton
         icon={Code2}

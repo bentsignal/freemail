@@ -78,6 +78,25 @@ category: marketing goes to Spam, while a `transactional` message (an
 order, shipment, receipt, or account notice) is delivered. Rescuing one
 from Spam doesn't turn the unsubscribe off.
 
+## Clean views
+
+One clean-view request (`src/ai/payloads.ts`) writes two texts for each
+message, and the readers show either:
+
+- `cleanedMarkdown`, **Clean**: the message's own words in their order,
+  without markup, quoted earlier messages, signatures, disclaimers, or
+  tracking text. Nothing is summarized.
+- `summaryMarkdown`, **Summary**: a short task-first overview.
+
+A thread opens on Clean when it's a conversation (Shawn sent one of its
+messages, or a person wrote more than once), on Original for a person's
+first email, and on Summary for everything else
+(`getDefaultReaderView` in `shared/features/src/mail/reader-view.ts`).
+Views from before `clean-view-v4` have no `summaryMarkdown` and an overview
+in `cleanedMarkdown`, so they show it only as the summary, and their Clean
+view (like that of Shawn's own sent messages, which get no clean view) is
+the plain text with the quoted history and signature cut off.
+
 ## Classification lifecycle
 
 The `classification/internal:queue` boundary creates one job per message

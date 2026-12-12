@@ -279,7 +279,10 @@ export const vMessageCleanView = v.object({
   jobKey: v.string(),
   inputHash: v.string(),
   summary: v.optional(v.string()),
+  /** The message's own words without markup, quotes, or signatures. */
   cleanedMarkdown: v.optional(v.string()),
+  /** A short task-first overview; absent on views from before clean-view-v4. */
+  summaryMarkdown: v.optional(v.string()),
   code: v.optional(
     v.object({
       label: v.string(),

@@ -46,6 +46,7 @@ export const complete = internalMutation({
     jobKey: v.string(),
     summary: v.string(),
     cleanedMarkdown: v.string(),
+    summaryMarkdown: v.optional(v.string()),
     code: v.optional(
       v.object({
         label: v.string(),
@@ -64,6 +65,7 @@ export const complete = internalMutation({
       status: "ready",
       summary: args.summary.slice(0, 280),
       cleanedMarkdown: args.cleanedMarkdown.slice(0, 24_000),
+      summaryMarkdown: args.summaryMarkdown?.slice(0, 24_000),
       code: args.code,
       model: args.model,
       error: undefined,

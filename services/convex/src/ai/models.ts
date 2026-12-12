@@ -32,7 +32,7 @@ export { AiDailyLimitError } from "./gateway";
 
 /** Jev answers with a few choices and scores; output tokens are free. */
 const CLASSIFICATION_MAX_OUTPUT_TOKENS = 200;
-const CLEAN_VIEW_MAX_OUTPUT_TOKENS = 2_000;
+const CLEAN_VIEW_MAX_OUTPUT_TOKENS = 4_000;
 
 /** Classification needs Jev's decisions API, so only TypeSafe models apply. */
 export function configuredClassificationModel() {

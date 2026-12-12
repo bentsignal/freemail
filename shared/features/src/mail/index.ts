@@ -23,6 +23,12 @@ export type {
 } from "./location";
 export { getReplyAddress, getReplyRecipient } from "./reply";
 export {
+  getDefaultReaderView,
+  getReaderText,
+  stripQuotedReply,
+} from "./reader-view";
+export type { MailReaderView } from "./reader-view";
+export {
   getStrongSemanticMessageIds,
   mergeSearchResults,
   SEMANTIC_SEARCH_MIN_SCORE,

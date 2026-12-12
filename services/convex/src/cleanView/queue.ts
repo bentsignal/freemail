@@ -1,7 +1,7 @@
 import { makeFunctionReference } from "convex/server";
 import { ConvexError } from "convex/values";
 
-import type { Id } from "../_generated/dataModel";
+import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
 import {
   CLEAN_VIEW_OUTPUT_SCHEMA_VERSION,
@@ -50,10 +50,7 @@ export async function queueCleanViewForMessage(
     outputSchemaVersion: CLEAN_VIEW_OUTPUT_SCHEMA_VERSION,
     jobKey,
     inputHash,
-    summary: existing?.summary,
-    cleanedMarkdown: existing?.cleanedMarkdown,
-    code: existing?.code,
-    model: existing?.model,
+    ...retainedOutput(existing),
     error: undefined,
     generatedAt: retainedGeneratedAt(existing?.generatedAt, args.force),
     updatedAt: now,
@@ -80,4 +77,14 @@ function retainedGeneratedAt(
   force: boolean | undefined,
 ) {
   return force ? undefined : generatedAt;
+}
+
+function retainedOutput(existing: Doc<"messageCleanViews"> | null) {
+  return {
+    summary: existing?.summary,
+    cleanedMarkdown: existing?.cleanedMarkdown,
+    summaryMarkdown: existing?.summaryMarkdown,
+    code: existing?.code,
+    model: existing?.model,
+  };
 }

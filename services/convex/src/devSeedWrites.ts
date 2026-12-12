@@ -3,6 +3,11 @@ import { ConvexError } from "convex/values";
 import type { Id } from "./_generated/dataModel";
 import type { MutationCtx } from "./_generated/server";
 import type { DemoAccount, DemoMessage } from "./devSeedFixtures";
+import {
+  createSearchText,
+  formatAddress,
+  getDemoParties,
+} from "./devSeedParties";
 import { deleteAccountOutbox } from "./devSeedSent";
 import { ensureDemoThread, isDemoInboxMessage } from "./devSeedThreads";
 
@@ -95,10 +100,7 @@ export async function ensureDemoMessage(
     fixture,
     now,
   });
-  const recipient = {
-    address: account.address,
-    name: fixture.recipientName ?? "Shawn",
-  };
+  const { owner, receiver, sender } = getDemoParties(fixture, account.address);
   const archivedAt =
     fixture.placement === "archive" ? fixture.receivedAt : undefined;
   const inInbox = isDemoInboxMessage(fixture);
@@ -108,21 +110,21 @@ export async function ensureDemoMessage(
     threadId,
     remoteMessageId: fixture.remoteMessageId,
     internetMessageId: fixture.internetMessageId,
-    direction: "incoming",
-    from: fixture.from,
-    to: [recipient],
+    direction: fixture.sent ? "outgoing" : "incoming",
+    from: sender,
+    to: [receiver],
     cc: [],
     bcc: [],
     subject: fixture.subject,
     snippet: fixture.snippet,
-    searchText: createSearchText(fixture, recipient.address),
+    searchText: createSearchText(fixture, owner.address),
     headers: [
-      { name: "From", value: formatAddress(fixture.from) },
-      { name: "To", value: recipient.address },
+      { name: "From", value: formatAddress(sender) },
+      { name: "To", value: receiver.address },
       { name: "Subject", value: fixture.subject },
       { name: "Message-ID", value: fixture.internetMessageId },
     ],
-    remoteLabelIds: fixture.labels ?? ["INBOX"],
+    remoteLabelIds: fixture.labels ?? [fixture.sent ? "SENT" : "INBOX"],
     bodyState: "available",
     receivedAt: fixture.receivedAt,
     hasAttachments: fixture.attachment !== undefined,
@@ -226,6 +228,7 @@ async function insertDemoMessageDetails({
       inputHash: fixture.remoteMessageId,
       summary: fixture.summary,
       cleanedMarkdown: fixture.cleanView.markdown,
+      summaryMarkdown: fixture.cleanView.summaryMarkdown,
       ...(fixture.cleanView.code ? { code: fixture.cleanView.code } : {}),
       generatedAt: now,
       createdAt: now,
@@ -300,17 +303,4 @@ async function deleteMessageRecords(
     await ctx.db.delete(row._id);
   }
   await ctx.db.delete(messageId);
-}
-
-function createSearchText(fixture: DemoMessage, recipient: string) {
-  return [fixture.from.name, fixture.from.address, recipient, fixture.subject]
-    .filter(Boolean)
-    .join(" ")
-    .toLowerCase();
-}
-
-function formatAddress(address: DemoMessage["from"]) {
-  return address.name
-    ? `${address.name} <${address.address}>`
-    : address.address;
 }
