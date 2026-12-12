@@ -7,8 +7,8 @@ import { urls } from "~/urls";
 // Set by the Convex auth routes at sign-in and cleared at sign-out
 // (@convex-dev/better-auth's convex plugin).
 const CONVEX_JWT_COOKIE = "__Secure-better-auth.convex_jwt";
-// The client caches the root route's token for this long, and its loaders
-// query with it.
+// More than the minute before expiry when the client treats its cached
+// token as stale, so a stale client token always gets a new one.
 const MIN_REUSE_SECONDS = 120;
 
 export async function verifyOneTimeToken(token: string) {
