@@ -71,6 +71,13 @@ crons.interval(
 );
 
 crons.interval(
+  "keep the website warm",
+  { minutes: 3 },
+  internal.webWarmup.warmWebsite,
+  {},
+);
+
+crons.interval(
   "remove Freemail archive records older than 30 days",
   { hours: 24 },
   internal.mail.archiveMaintenance.cleanupArchivedMessages,
