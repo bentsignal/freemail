@@ -250,22 +250,6 @@ const SEEDS = [
     body: `Sounds great. Could we make it 8? I'm at the climbing gym until 7:15.\n\nAlex\n\nOn Thu, Priya Patel <priya@example.org> wrote:\n> Hi Alex,\n>\n> ${PRIYA_FIRST}\n>\n> Priya`,
   },
   {
-    account: "gmail",
-    from: ["Priya Patel", "priya@example.org"],
-    subject: "Re: Dinner Thursday?",
-    snippet: "8 is perfect. I'll book a table for three under Patel.",
-    category: "personal",
-    hoursAgo: 2,
-    unread: true,
-    thread: "dinner",
-    body: "8 is perfect. I'll book a table for three under Patel.\n\nPriya\n\n--\nPriya Patel\nSent from my iPhone\n\nOn Thu, Alex Rivera <alex.rivera@example.com> wrote:\n> Sounds great. Could we make it 8? I'm at the climbing gym until 7:15.",
-    cleanView: {
-      markdown:
-        "8 is perfect. I'll book a table for three under Patel.\n\nPriya",
-      summaryMarkdown: "Priya will book a table for three at 8.",
-    },
-  },
-  {
     account: "microsoft",
     from: ["Sam Okafor", "sam@northwind.example"],
     subject: "Q4 roadmap draft",
@@ -503,6 +487,12 @@ const SEEDS = [
     hoursAgo: 1.8,
     unread: true,
     thread: "dinner",
+    body: "Perfect, I'll book for four. 8 at the ramen place, under Patel.\n\nPriya\n\n--\nPriya Patel\nSent from my iPhone\n\nOn Thu, Alex Rivera <alex.rivera@example.com> wrote:\n> Sounds great. Could we make it 8? I'm at the climbing gym until 7:15.",
+    cleanView: {
+      markdown:
+        "Perfect, I'll book for four. 8 at the ramen place, under Patel.\n\nPriya",
+      summaryMarkdown: "Priya is booking the ramen place for four at 8.",
+    },
   },
   {
     account: "microsoft",
